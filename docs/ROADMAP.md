@@ -2,15 +2,15 @@
 
 ## M0: Repository setup
 
-- [ ] `git init`, `.gitignore` (dotnet), `.editorconfig`
-- [ ] `UPSight.slnx`, `Directory.Build.props` (net11.0, nullable, TreatWarningsAsErrors)
-- [ ] Project skeletons from [ARCHITECTURE.md](ARCHITECTURE.md)
-- [ ] GitHub repo plus Actions workflow (build and test on `windows-latest`)
-- [ ] Decide the GPL header style for source files (SPDX line: `// SPDX-License-Identifier: GPL-3.0-or-later`)
+- [x] `git init`, `.gitignore` (dotnet), `.editorconfig`
+- [x] `UPSight.slnx`, `Directory.Build.props` (net11.0, nullable, TreatWarningsAsErrors)
+- [x] Project skeletons from [ARCHITECTURE.md](ARCHITECTURE.md)
+- [ ] GitHub repo plus Actions workflow (build and test on `windows-latest`) (deferred: repo is local only for now)
+- [x] Decide the GPL header style for source files (SPDX line: `// SPDX-License-Identifier: GPL-3.0-or-later`)
 
 ## M1: Protocol and CLI (no UI)
 
-- [ ] `UPSight.Core.Protocol`: parsers for `Q1`, `I`, `F` with unit tests from the captured replies in
+- [x] `UPSight.Core.Protocol`: parsers for `Q1`, `I`, `F` with unit tests from the captured replies in
       [PROTOCOL.md](PROTOCOL.md), plus malformed and blank cases
 - [ ] `UPSight.Transport.WindowsHid`: discovery of `VID_0001&PID_0000` and `QueryAsync` via
       `HidD_GetIndexedString` (port the logic from `tools/probe-hid.ps1`)

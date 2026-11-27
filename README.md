@@ -2,7 +2,7 @@
 
 **Open-source desktop monitor for budget USB UPS units that ship without usable software.**
 
-> Status: **pre-development**. This repository currently contains design notes only. No code yet.
+> Status: **early development**. Protocol parsers exist; there is no usable app or CLI yet.
 
 ## Why
 

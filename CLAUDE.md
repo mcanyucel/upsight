@@ -1,8 +1,8 @@
 # UPSight: notes for Claude sessions
 
 Open-source (GPL-3.0-or-later) desktop monitor for budget USB UPS units with the generic `0001:0000`
-`MEC0003` chip. Stack: .NET 11 + Avalonia, Windows first. **No code yet**: start at milestone M0 in
-`docs/ROADMAP.md`.
+`MEC0003` chip. Stack: .NET 11 + Avalonia, Windows first. Progress is tracked in `docs/ROADMAP.md`
+(M0 done except GitHub; M1 in progress).
 
 Read first: `README.md`, `docs/SAFETY.md`, `docs/PROTOCOL.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`.
 

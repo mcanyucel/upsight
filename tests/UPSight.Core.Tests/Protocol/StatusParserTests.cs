@@ -1,4 +1,3 @@
-
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Globalization;
@@ -6,7 +5,7 @@ using UPSight.Core.Protocol;
 
 namespace UPSight.Core.Tests.Protocol;
 
-public sealed class Q1ParserTests
+public sealed class StatusParserTests
 {
     // Captured from the reference UPS (Makelsan Lion 1500 VA, firmware V3.8) on 2026-11-27:
     // mains present, battery full, about 15 % load.
@@ -15,7 +14,7 @@ public sealed class Q1ParserTests
     [Fact]
     public void Parses_the_reference_reply()
     {
-        Assert.True(Q1Parser.TryParse(ReferenceReply, out UpsStatus? status));
+        Assert.True(StatusParser.TryParse(ReferenceReply, out UpsStatus? status));
 
         Assert.Equal(222.0, status.InputVoltage);
         Assert.Equal(0.0, status.InputFaultVoltage);
@@ -41,7 +40,7 @@ public sealed class Q1ParserTests
     [InlineData("00000000", UpsStatusFlags.None)]
     public void Maps_each_status_bit_to_its_flag(string bits, UpsStatusFlags expected)
     {
-        Assert.True(Q1Parser.TryParse($"(222.0 000.0 222.0 015 50.0 27.5 29.0 {bits}", out UpsStatus? status));
+        Assert.True(StatusParser.TryParse($"(222.0 000.0 222.0 015 50.0 27.5 29.0 {bits}", out UpsStatus? status));
         Assert.Equal(expected, status.Flags);
     }
 
@@ -52,7 +51,7 @@ public sealed class Q1ParserTests
     [InlineData("(222.0  000.0 222.0   015 50.0 27.5 29.0  00001000")]
     public void Tolerates_padding_and_extra_spaces(string reply)
     {
-        Assert.True(Q1Parser.TryParse(reply, out UpsStatus? status));
+        Assert.True(StatusParser.TryParse(reply, out UpsStatus? status));
         Assert.Equal(27.5, status.BatteryVoltage);
         Assert.Equal(UpsStatusFlags.StandbyType, status.Flags);
     }
@@ -60,7 +59,7 @@ public sealed class Q1ParserTests
     [Fact]
     public void Unreadable_numeric_field_becomes_null()
     {
-        Assert.True(Q1Parser.TryParse("(222.0 000.0 222.0 015 50.0 27.5 --.- 00001000", out UpsStatus? status));
+        Assert.True(StatusParser.TryParse("(222.0 000.0 222.0 015 50.0 27.5 --.- 00001000", out UpsStatus? status));
         Assert.Null(status.Temperature);
         Assert.Equal(27.5, status.BatteryVoltage);
     }
@@ -75,7 +74,7 @@ public sealed class Q1ParserTests
     [InlineData("(222.0 000.0 222.0 015 50.0 27.5 29.0 0000100x")]   // not a bit
     public void Rejects_replies_that_are_not_status(string? reply)
     {
-        Assert.False(Q1Parser.TryParse(reply, out UpsStatus? status));
+        Assert.False(StatusParser.TryParse(reply, out UpsStatus? status));
         Assert.Null(status);
     }
 
@@ -87,7 +86,7 @@ public sealed class Q1ParserTests
         {
             // Turkish uses ',' as the decimal separator: a culture-sensitive parse would misread "27.5".
             CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
-            Assert.True(Q1Parser.TryParse(ReferenceReply, out UpsStatus? status));
+            Assert.True(StatusParser.TryParse(ReferenceReply, out UpsStatus? status));
             Assert.Equal(27.5, status.BatteryVoltage);
         }
         finally

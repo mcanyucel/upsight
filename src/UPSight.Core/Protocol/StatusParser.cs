@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 
 namespace UPSight.Core.Protocol;
 
@@ -9,11 +8,9 @@ namespace UPSight.Core.Protocol;
 /// Parses replies to the Megatec <c>Q1</c> status query, for example
 /// <c>(222.0 000.0 222.0 015 50.0 27.5 29.0 00001000</c>.
 /// </summary>
-public static class Q1Parser
+public static class StatusParser
 {
     private const int FieldCount = 8;
-    private static readonly char[] Padding = [' ', '\t', '\r', '\n', '\0'];
-
 
     /// <summary>Parses a <c>Q1</c> reply.</summary>
     /// <returns>
@@ -28,40 +25,30 @@ public static class Q1Parser
             return false;
         }
 
-        string text = raw.Trim(Padding);
+        string text = MegatecFields.TrimPadding(raw);
         if (!text.StartsWith('('))
         {
             return false;
         }
 
-        string[] fields = text[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string[] fields = MegatecFields.SplitFields(text[1..]);
         if (fields.Length != FieldCount || !TryParseFlags(fields[7], out UpsStatusFlags flags))
         {
             return false;
         }
 
-
         status = new UpsStatus(
-            InputVoltage: ParseDecimal(fields[0]),
-            InputFaultVoltage: ParseDecimal(fields[1]),
-            OutputVoltage: ParseDecimal(fields[2]),
-            LoadPercent: ParseInteger(fields[3]),
-            InputFrequency: ParseDecimal(fields[4]),
-            BatteryVoltage: ParseDecimal(fields[5]),
-            Temperature: ParseDecimal(fields[6]),
+            InputVoltage: MegatecFields.ParseDecimal(fields[0]),
+            InputFaultVoltage: MegatecFields.ParseDecimal(fields[1]),
+            OutputVoltage: MegatecFields.ParseDecimal(fields[2]),
+            LoadPercent: MegatecFields.ParseInteger(fields[3]),
+            InputFrequency: MegatecFields.ParseDecimal(fields[4]),
+            BatteryVoltage: MegatecFields.ParseDecimal(fields[5]),
+            Temperature: MegatecFields.ParseDecimal(fields[6]),
             Flags: flags,
             Raw: raw);
         return true;
     }
-
-
-    // InvariantCulture: the UPS always uses '.' as the decimal separator, whatever the PC's locale.
-    private static double? ParseDecimal(string field) =>
-        double.TryParse(field, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
-            CultureInfo.InvariantCulture, out double value) ? value : null;
-
-    private static int? ParseInteger(string field) =>
-        int.TryParse(field, NumberStyles.None, CultureInfo.InvariantCulture, out int value) ? value : null;
 
     // "00001000" -> StandbyType. Read left to right, shifting each bit in from the right.
     private static bool TryParseFlags(string field, out UpsStatusFlags flags)
@@ -86,5 +73,4 @@ public static class Q1Parser
         flags = (UpsStatusFlags)bits;
         return true;
     }
-
 }
