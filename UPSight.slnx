@@ -1,2 +1,12 @@
 <Solution>
+  <Folder Name="/src/">
+    <Project Path="src/UPSight.App/UPSight.App.csproj" />
+    <Project Path="src/UPSight.Cli/UPSight.Cli.csproj" />
+    <Project Path="src/UPSight.Core/UPSight.Core.csproj" />
+    <Project Path="src/UPSight.Storage.Sqlite/UPSight.Storage.Sqlite.csproj" />
+    <Project Path="src/UPSight.Transport.WindowsHid/UPSight.Transport.WindowsHid.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/UPSight.Core.Tests/UPSight.Core.Tests.csproj" />
+  </Folder>
 </Solution>

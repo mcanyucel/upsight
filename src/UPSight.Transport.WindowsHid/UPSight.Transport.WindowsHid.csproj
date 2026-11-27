@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\UPSight.Core\UPSight.Core.csproj" />
+  </ItemGroup>
+
+</Project>
