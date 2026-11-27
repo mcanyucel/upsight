@@ -1,0 +1,63 @@
+# Roadmap
+
+## M0: Repository setup
+
+- [ ] `git init`, `.gitignore` (dotnet), `.editorconfig`
+- [ ] `UPSight.slnx`, `Directory.Build.props` (net11.0, nullable, TreatWarningsAsErrors)
+- [ ] Project skeletons from [ARCHITECTURE.md](ARCHITECTURE.md)
+- [ ] GitHub repo plus Actions workflow (build and test on `windows-latest`)
+- [ ] Decide the GPL header style for source files (SPDX line: `// SPDX-License-Identifier: GPL-3.0-or-later`)
+
+## M1: Protocol and CLI (no UI)
+
+- [ ] `UPSight.Core.Protocol`: parsers for `Q1`, `I`, `F` with unit tests from the captured replies in
+      [PROTOCOL.md](PROTOCOL.md), plus malformed and blank cases
+- [ ] `UPSight.Transport.WindowsHid`: discovery of `VID_0001&PID_0000` and `QueryAsync` via
+      `HidD_GetIndexedString` (port the logic from `tools/probe-hid.ps1`)
+- [ ] `FakeTransport` that replays a recorded session
+- [ ] `UPSight.Cli`: `list` (devices), `probe` (one Status/Info/Rating), `watch` (live table),
+      `dump` (diagnostics bundle for bug reports)
+- [ ] Verify on the reference UPS: pull the mains plug briefly and confirm that bit b7 flips and the
+      battery voltage drops
+
+## M2: App basics
+
+- [ ] Avalonia app shell, dashboard with live values and status
+- [ ] Tray icon with state, hide-to-tray on close, single instance
+- [ ] Toast notifications for state changes
+
+## M3: History and charts
+
+- [ ] SQLite storage with retention
+- [ ] Charts (pick LiveCharts2 vs ScottPlot here), time-range selector
+- [ ] CSV export
+
+## M4: Shutdown and settings
+
+- [ ] Shutdown rule with countdown, cancel and dry-run
+- [ ] Settings UI, start with Windows
+- [ ] End-to-end test on the reference UPS (save work first)
+
+## M5: Release
+
+- [ ] Self-contained single-file build (try Native AOT)
+- [ ] README screenshots, GitHub release, then an installer, then winget
+
+## Later
+
+- Linux backend (hidapi with libusb, udev rule, packaging)
+- NUT client mode (TCP 3493) for every UPS that NUT supports
+- More variants: `cypress`, `fabula`, `hunnox`, Voltronic `0665:5161`
+- Service / app split
+- Localization (English and Turkish first)
+
+## Open questions
+
+- Is the reply to index 3 cached by the chip or fresh on every read? Check by reading quickly in a loop
+  while unplugging mains.
+- How does the chip behave when Windows sleeps and resumes, and on USB unplug/replug?
+- Does reading `Q1` too often (under 1 s) upset the chip?
+- What does `Q1` report during on-battery operation and near battery low on the reference unit?
+  Capture real samples for tests.
+- Exact NUT `krauler` index table: verify against NUT source (`drivers/nutdrv_qx.c` /
+  `drivers/blazer_usb.c`) before documenting any non-query index as known.

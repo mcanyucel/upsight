@@ -1,0 +1,93 @@
+# Architecture
+
+## Decisions so far
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Language / runtime | C# on **.NET 11** | Maintainer's main stack. .NET 11 is supported until about Nov 2028 |
+| UI | **Avalonia** | Cross-platform (Windows now, Linux later), tray support built in |
+| First platform | **Windows only** for v1 | Linux needs a different USB backend (libusb plus udev rules). Keep the door open but don't block on it |
+| USB on Windows | Windows HID API via P/Invoke (`hid.dll`, `kernel32.dll`) | Works with the in-box `HidUsb` driver, no driver install, no extra library |
+| USB on Linux (later) | `hidapi` (libusb backend) or libusb directly | The hidraw backend cannot read indexed string descriptors |
+| Storage | SQLite (`Microsoft.Data.Sqlite`) | Local, zero setup |
+| Charts | LiveCharts2 or ScottPlot.Avalonia. **To decide in M3** | Both MIT, both GPL-compatible. ScottPlot handles long time series better; LiveCharts2 looks nicer out of the box |
+| License | **GPL-3.0-or-later** | All planned dependencies (Avalonia, LiveCharts2/ScottPlot, Microsoft.Data.Sqlite) are MIT, which is compatible |
+
+## Solution layout (planned)
+
+```
+upsight/
+  UPSight.slnx
+  Directory.Build.props        net11.0, nullable, warnings as errors, GPL header policy
+  src/
+    UPSight.Core/              no UI, no OS calls
+      Protocol/                Megatec Q1/I/F parsers, status flags, sample model
+      Monitoring/              poll loop, state machine (Online / OnBattery / LowBattery / CommLost)
+      Rules/                   notification and shutdown rules (pure, testable)
+      Abstractions/            IUpsTransport, IClock, IShutdownService, ISampleStore
+    UPSight.Transport.WindowsHid/
+                               device discovery (SetupAPI or PnP), HidD_GetIndexedString queries
+    UPSight.Storage.Sqlite/    sample history, retention, CSV export
+    UPSight.App/               Avalonia: dashboard, charts, tray, settings, notifications
+    UPSight.Cli/               upsight list | probe | watch | dump (diagnostics, bug reports)
+  tests/
+    UPSight.Core.Tests/        parser tests built from captured replies, rule/state machine tests
+  docs/
+  tools/
+```
+
+## Key components
+
+### Transport
+
+```csharp
+public interface IUpsTransport : IAsyncDisposable
+{
+    UpsDeviceInfo Device { get; }
+    Task<string> QueryAsync(UpsQuery query, CancellationToken ct);  // UpsQuery = Status | Info | Rating
+}
+```
+
+- `UpsQuery` is a closed enum. There is no raw-index API (see [SAFETY.md](SAFETY.md)).
+- The Windows HID implementation opens the device with zero access rights and calls
+  `HidD_GetIndexedString`. It must serialize calls (one at a time) and apply a timeout.
+- A `FakeTransport` that replays recorded replies is used by tests and for UI work without hardware.
+
+### Monitoring
+
+- Poll loop (default every 2 s), produces `UpsSample` records: timestamp, parsed fields, status flags,
+  raw reply.
+- State machine: `Unknown -> Online <-> OnBattery -> LowBattery`, plus `CommLost` from any state.
+  Events are raised on transitions.
+- Hot-plug: rediscover the device if it disappears, and back off when no device is found.
+
+### Rules
+
+- Notification rules: power lost, power restored, battery low, UPS fault, communication lost or
+  restored.
+- Shutdown rule: on battery for N minutes, OR battery low for K consecutive samples, then a countdown
+  (default 60 s) that can be cancelled, then `IShutdownService.ShutdownAsync()`. Dry-run mode.
+- Rules are pure functions over (state, samples, settings, clock) so they can be unit tested.
+
+### App (Avalonia)
+
+- Dashboard: big live values, status badge, load in % and in W (rating entered by the user).
+- Charts: voltage in/out, load, battery voltage, temperature. Time ranges 10 min, 1 h, 24 h, 7 d.
+- Tray: icon shows the state (online / on battery / low / comm lost). Closing the window hides it to
+  the tray. Menu: Open, Pause notifications, Quit.
+- Settings: poll interval, UPS rating (VA/W), shutdown rule, notification options, start with Windows
+  (HKCU `Run` key), data retention.
+- Single instance. Settings stored as JSON in `%APPDATA%\UPSight\`, database in
+  `%LOCALAPPDATA%\UPSight\`.
+
+### Later: service split
+
+For shutdown to work when no one is logged in, the monitoring core could later run as a Windows
+Service (or a systemd unit on Linux), with the Avalonia app as a client over a named pipe or local
+socket. Keep `Core` free of UI dependencies so this split is cheap.
+
+## Packaging (to decide)
+
+- Self-contained single-file publish for `win-x64`. Try Native AOT (Avalonia supports it, but check
+  trimming warnings).
+- Distribution options: GitHub Releases zip, then an installer (Inno Setup or MSIX), then winget.

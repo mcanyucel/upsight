@@ -1,0 +1,18 @@
+
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{csproj,props,targets,slnx,xml,axaml,json,yml,yaml}]
+indent_size = 2
+
+[*.cs]
+# Every C# file must start with: // SPDX-License-Identifier: GPL-3.0-or-later
+file_header_template = SPDX-License-Identifier: GPL-3.0-or-later
+dotnet_diagnostic.IDE0073.severity = warning
+csharp_style_namespace_declarations = file_scoped
