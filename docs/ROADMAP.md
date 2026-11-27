@@ -12,11 +12,12 @@
 
 - [x] `UPSight.Core.Protocol`: parsers for `Q1`, `I`, `F` with unit tests from the captured replies in
       [PROTOCOL.md](PROTOCOL.md), plus malformed and blank cases
-- [ ] `UPSight.Transport.WindowsHid`: discovery of `VID_0001&PID_0000` and `QueryAsync` via
+- [x] `UPSight.Transport.WindowsHid`: discovery of `VID_0001&PID_0000` and `QueryAsync` via
       `HidD_GetIndexedString` (port the logic from `tools/probe-hid.ps1`)
-- [ ] `FakeTransport` that replays a recorded session
+- [ ] `FakeTransport` that replays a recorded session (next step)
 - [ ] `UPSight.Cli`: `list` (devices), `probe` (one Status/Info/Rating), `watch` (live table),
-      `dump` (diagnostics bundle for bug reports)
+      `dump` (diagnostics bundle for bug reports). `list` and `probe` are done and verified on the
+      reference UPS; `watch` and `dump` are left (probably with `System.CommandLine`)
 - [ ] Verify on the reference UPS: pull the mains plug briefly and confirm that bit b7 flips and the
       battery voltage drops
 

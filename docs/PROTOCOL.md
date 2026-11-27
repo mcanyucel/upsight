@@ -41,7 +41,10 @@ The GUID is the HID device interface class. `<instance>` comes from the PnP inst
 (`HID\VID_0001&PID_0000\<instance>`).
 
 The reply is a UTF-16 string from the descriptor, null-terminated. The first character is the Megatec
-reply prefix (`(` for status, `#` for info/rating). No trailing `\r` was observed.
+reply prefix (`(` for status, `#` for info/rating). **Every reply ends with a carriage return
+(`\r`)**, the usual Megatec terminator; the info and rating replies also have trailing spaces before
+it. (The first PowerShell probe hid the `\r`, because it printed the reply as is; `upsight probe`
+shows it escaped.)
 
 ### Index map
 
@@ -62,11 +65,14 @@ hardware.** Index 0 (language IDs) and the standard product string are also safe
 
 ## `Q1`: status
 
-Captured reply (unit idle, mains present, battery full):
+Captured replies (unit idle, mains present, battery full). The field table below uses the first one.
 
 ```
-(222.0 000.0 222.0 015 50.0 27.5 29.0 00001000
+(222.0 000.0 222.0 015 50.0 27.5 29.0 00001000\r     PowerShell probe, 2026-11-27
+(227.0 000.0 227.0 012 49.9 27.1 29.0 00001000\r     upsight probe, 2026-11-27
 ```
+
+`\r` stands for the carriage return character here and in the captures below.
 
 Format: `(MMM.M NNN.N PPP.P QQQ RR.R SS.S TT.T b7b6b5b4b3b2b1b0`
 
@@ -99,7 +105,7 @@ bars on the UPS LCD under a sustained ~125 W CPU stress test.
 
 ## `I`: information
 
-Captured: `#                           V3.8      `
+Captured: `#                           V3.8      \r`
 
 Format: `#Company_Name(15) UPS_Model(10) Version(10)` (fixed widths). The reference unit leaves company
 and model blank and reports only firmware `V3.8`. The app must not rely on these fields to identify the
@@ -107,7 +113,7 @@ UPS.
 
 ## `F`: rating
 
-Captured: `#   .   .  24.00   . `
+Captured: `#   .   .  24.00   . \r`
 
 Format: `#MMM.M QQQ SS.SS RR.R` (rated voltage, rated current, battery voltage, frequency). The reference
 unit only fills in the battery voltage (24.00 V nominal). The user must be able to enter the rating

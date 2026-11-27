@@ -27,6 +27,25 @@ public sealed class StatusParserTests
         Assert.Equal(ReferenceReply, status.Raw);
     }
 
+    // Captured with `upsight probe` on 2026-11-27, byte for byte: every reply ends with "\r".
+    private const string ProbeReply = "(227.0 000.0 227.0 012 49.9 27.1 29.0 00001000\r";
+
+    [Fact]
+    public void Parses_a_reply_exactly_as_the_transport_returns_it()
+    {
+        Assert.True(StatusParser.TryParse(ProbeReply, out UpsStatus? status));
+
+        Assert.Equal(227.0, status.InputVoltage);
+        Assert.Equal(0.0, status.InputFaultVoltage);
+        Assert.Equal(227.0, status.OutputVoltage);
+        Assert.Equal(12, status.LoadPercent);
+        Assert.Equal(49.9, status.InputFrequency);
+        Assert.Equal(27.1, status.BatteryVoltage);
+        Assert.Equal(29.0, status.Temperature);
+        Assert.Equal(UpsStatusFlags.StandbyType, status.Flags);
+        Assert.Equal(ProbeReply, status.Raw);   // Raw keeps the "\r"; only parsing ignores it
+    }
+
     [Theory]
     [InlineData("10000000", UpsStatusFlags.UtilityFail)]
     [InlineData("01000000", UpsStatusFlags.BatteryLow)]

@@ -2,7 +2,8 @@
 
 Open-source (GPL-3.0-or-later) desktop monitor for budget USB UPS units with the generic `0001:0000`
 `MEC0003` chip. Stack: .NET 11 + Avalonia, Windows first. Progress is tracked in `docs/ROADMAP.md`
-(M0 done except GitHub; M1 in progress).
+(M0 done except GitHub; M1 in progress: parsers, Windows HID transport, CLI `list`/`probe` done;
+next is `FakeTransport`, then `watch`/`dump`, then the on-battery check).
 
 Read first: `README.md`, `docs/SAFETY.md`, `docs/PROTOCOL.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`.
 
@@ -20,9 +21,10 @@ Read first: `README.md`, `docs/SAFETY.md`, `docs/PROTOCOL.md`, `docs/ARCHITECTUR
 - Reference UPS: Makelsan Lion 1500 VA / 900 W, firmware V3.8, Windows driver `HidUsb`, HID UsagePage
   `0x0086`, report lengths In 9 / Out 0 / Feature 16.
 - `HidD_GetIndexedString` on a zero-access handle works. Sample `Q1` reply:
-  `(222.0 000.0 222.0 015 50.0 27.5 29.0 00001000`
-- `tools/probe-hid.ps1` is the working PowerShell probe (run without `-TryOutputReport`; output
-  reports are not supported on this unit).
+  `(222.0 000.0 222.0 015 50.0 27.5 29.0 00001000` followed by `\r` (every reply ends with one).
+- `upsight probe` (src/UPSight.Cli) works on the reference UPS and replaces `tools/probe-hid.ps1`
+  for normal use. The old script: run without `-TryOutputReport` (output reports are not supported
+  on this unit).
 
 ## Conventions
 

@@ -6,10 +6,11 @@ namespace UPSight.Core.Tests.Protocol;
 
 public sealed class InfoParserTests
 {
-    // Captured from the reference UPS on 2026-11-27: company and model blank, firmware V3.8.
-    // Built column by column so the spaces are countable: company(15) model(10) version(10).
+    // Captured from the reference UPS on 2026-11-27, byte for byte (ends with "\r"): company and
+    // model blank, firmware V3.8. Built column by column so the spaces are countable:
+    // company(15) model(10) version(10).
     private static readonly string ReferenceReply =
-        "#" + new string(' ', 15) + " " + new string(' ', 10) + " " + "V3.8      ";
+        "#" + new string(' ', 15) + " " + new string(' ', 10) + " " + "V3.8      " + "\r";
 
     [Fact]
     public void Parses_the_reference_reply()

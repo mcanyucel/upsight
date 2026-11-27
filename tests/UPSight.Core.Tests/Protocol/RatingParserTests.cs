@@ -6,8 +6,9 @@ namespace UPSight.Core.Tests.Protocol;
 
 public sealed class RatingParserTests
 {
-    // Captured from the reference UPS on 2026-11-27: only the nominal battery voltage is filled in.
-    private const string ReferenceReply = "#   .   .  24.00   . ";
+    // Captured from the reference UPS on 2026-11-27, byte for byte (ends with "\r"):
+    // only the nominal battery voltage is filled in.
+    private const string ReferenceReply = "#   .   .  24.00   . \r";
 
     [Fact]
     public void Parses_the_reference_reply()
