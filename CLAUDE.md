@@ -3,7 +3,7 @@
 Open-source (GPL-3.0-or-later) desktop monitor for budget USB UPS units with the generic `0001:0000`
 `MEC0003` chip. Stack: .NET 11 + Avalonia, Windows first. Progress is tracked in `docs/ROADMAP.md`
 (M0 done except GitHub; M1 in progress: parsers, Windows HID transport, `MockTransport`, CLI
-`list`/`probe`/`watch` done; next is `dump`, then the on-battery check).
+`list`/`probe`/`watch`/`dump` done; next is replaying dump files, then the on-battery check).
 
 Read first: `README.md`, `docs/SAFETY.md`, `docs/PROTOCOL.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`.
 

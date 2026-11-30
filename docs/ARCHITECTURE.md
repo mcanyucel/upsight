@@ -27,12 +27,13 @@ upsight/
       Abstractions/            IUpsTransport, IClock, IShutdownService, ISampleStore
     UPSight.Transport.WindowsHid/
                                device discovery (SetupAPI or PnP), HidD_GetIndexedString queries
-    UPSight.Transport.Mock/    scripted replies for tests and running without hardware
+    UPSight.Transport.Mock/    scripted replies, and recordings (dump files) of a real UPS
     UPSight.Storage.Sqlite/    sample history, retention, CSV export
     UPSight.App/               Avalonia: dashboard, charts, tray, settings, notifications
     UPSight.Cli/               upsight list | probe | watch | dump (diagnostics, bug reports)
   tests/
     UPSight.Core.Tests/        parser tests built from captured replies, rule/state machine tests
+    UPSight.Cli.Tests/         watch line formatting, the watch and dump loops, option parsing
   docs/
   tools/
 ```
@@ -54,6 +55,10 @@ public interface IUpsTransport : IAsyncDisposable
   `HidD_GetIndexedString`. It must serialize calls (one at a time) and apply a timeout.
 - A `MockTransport` (`UPSight.Transport.Mock`) that answers from scripted replies is used by tests and
   for UI work without hardware.
+- `RecordingTransport` wraps any transport and writes down each query with its raw reply or error
+  and its timing. `upsight dump` saves that as JSON (`RecordingJson`, format `upsight-dump/1`): plain
+  ASCII, raw replies only, `at`/`ms` in milliseconds. A dump from someone's UPS can later be
+  replayed by `MockTransport` as a test case.
 
 ### Monitoring
 

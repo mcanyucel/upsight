@@ -15,15 +15,18 @@
 - [x] `UPSight.Transport.WindowsHid`: discovery of `VID_0001&PID_0000` and `QueryAsync` via
       `HidD_GetIndexedString` (port the logic from `tools/probe-hid.ps1`)
 - [x] `MockTransport` (`UPSight.Transport.Mock`): scripted replies per query, failure steps, the
-      reference unit's captured replies. Recording files come with `dump`
-- [ ] `UPSight.Cli`: `list` (devices), `probe` (one Status/Info/Rating), `watch` (live table),
+      reference unit's captured replies. `RecordingTransport` records any transport for `dump`.
+      Left: `MockTransport` plays back a dump file, `watch --replay dump.json`
+- [x] `UPSight.Cli`: `list` (devices), `probe` (one Status/Info/Rating), `watch` (live table),
       `dump` (diagnostics bundle for bug reports). `list` and `probe` are done and verified on the
       reference UPS. `watch` is done (one line per reading, colour by state, notes on flag changes,
       `--interval`, `--no-color`, `--mock` plays a simulated power cut); it has only run with
-      `--mock` so far. The CLI uses `System.CommandLine`. `dump` is left (next step)
-- [ ] Verify on the reference UPS: run `upsight watch > unplug.log`, pull the mains plug briefly and
-      confirm that bit b7 flips and the battery voltage drops. Add the captured on-battery replies
-      to PROTOCOL.md and replace the made-up ones in `PowerCutScenario`
+      `--mock` so far. `dump` is done (JSON on standard output: info, rating and N status replies,
+      raw, with timing; `--count`, `--interval`, `--mock`); it has only run with `--mock` so far.
+      The CLI uses `System.CommandLine`
+- [ ] Verify on the reference UPS: run `upsight watch > unplug.log` (or a long `dump`), pull the
+      mains plug briefly and confirm that bit b7 flips and the battery voltage drops. Add the
+      captured on-battery replies to PROTOCOL.md and replace the made-up ones in `PowerCutScenario`
 
 ## M2: App basics
 
@@ -41,6 +44,9 @@
 
 - [ ] Shutdown rule with countdown, cancel and dry-run
 - [ ] Settings UI, start with Windows
+- [ ] Polling schedule: the interval on mains, optional night hours, always fast on battery, low
+      battery, fault or after an error (a slow night rate must not delay noticing a power cut). The
+      choice of the next interval lives in `UPSight.Core` so it is unit-tested; maybe `watch --adaptive`
 - [ ] End-to-end test on the reference UPS (save work first)
 
 ## M5: Release

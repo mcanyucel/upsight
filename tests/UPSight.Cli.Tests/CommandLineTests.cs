@@ -58,11 +58,47 @@ public sealed class CommandLineTests
     [InlineData("watch -i 5000")]
     [InlineData("watch -i NaN")]
     [InlineData("watch -i 0,5")]
-    public void Watch_rejects_a_bad_interval(string commandLine)
+    [InlineData("dump -i 0.1")]
+    public void Rejects_a_bad_interval(string commandLine)
     {
         ParseResult result = Commands.CreateRoot().Parse(commandLine);
 
         ParseError error = Assert.Single(result.Errors);
         Assert.StartsWith("--interval must be", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Dump_takes_10_readings_1_second_apart_by_default()
+    {
+        ParseResult result = Commands.CreateRoot().Parse("dump");
+
+        Assert.Empty(result.Errors);
+        Assert.Equal(10, result.GetValue<int>("--count"));
+        Assert.Equal(1.0, result.GetValue<double>("--interval"));
+    }
+
+    [Theory]
+    [InlineData("dump -n 1", 1)]
+    [InlineData("dump --count 1000", 1000)]
+    public void Dump_accepts_a_count(string commandLine, int count)
+    {
+        ParseResult result = Commands.CreateRoot().Parse(commandLine);
+
+        Assert.Empty(result.Errors);
+        Assert.Equal(count, result.GetValue<int>("--count"));
+    }
+
+    [Theory]
+    [InlineData("dump -n 0")]
+    [InlineData("dump -n 1001")]
+    [InlineData("dump -n abc")]
+    [InlineData("dump -n 2.5")]
+    [InlineData("dump -n +5")]
+    public void Dump_rejects_a_bad_count(string commandLine)
+    {
+        ParseResult result = Commands.CreateRoot().Parse(commandLine);
+
+        ParseError error = Assert.Single(result.Errors);
+        Assert.StartsWith("--count must be", error.Message, StringComparison.Ordinal);
     }
 }
