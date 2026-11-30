@@ -10,4 +10,8 @@
     <ProjectReference Include="..\UPSight.Transport.WindowsHid\UPSight.Transport.WindowsHid.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+
 </Project>

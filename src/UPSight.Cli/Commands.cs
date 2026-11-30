@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.CommandLine;
 using System.Runtime.Versioning;
 using System.Text;
 using UPSight.Core.Abstractions;
@@ -11,15 +12,20 @@ namespace UPSight.Cli;
 [SupportedOSPlatform("windows")]
 internal static class Commands
 {
-    public static int Usage(TextWriter output, int exitCode)
+    /// <summary>Builds the command tree: every subcommand, its options and its action.</summary>
+    public static RootCommand CreateRoot()
     {
-        output.WriteLine("""
-            Usage: upsight <command>
+        Command list = new("list", "List connected UPS units (USB 0001:0000). Sends no UPS command.");
+        list.SetAction(_ => List());
 
-              list    List connected UPS units (USB 0001:0000). Sends no UPS command.
-              probe   Read status, info and rating once from the first UPS found.
-            """);
-        return exitCode;
+        Command probe = new("probe", "Read status, info and rating once from the first UPS found.");
+        probe.SetAction((_, cancellationToken) => ProbeAsync(cancellationToken));
+
+        return new RootCommand("UPSight: monitor for budget USB UPS units with the generic 0001:0000 chip.")
+        {
+            list,
+            probe,
+        };
     }
 
     public static int List()
@@ -40,7 +46,7 @@ internal static class Commands
         return ExitCodes.Ok;
     }
 
-    public static async Task<int> ProbeAsync()
+    public static async Task<int> ProbeAsync(CancellationToken cancellationToken)
     {
         IReadOnlyList<UpsDeviceInfo> devices = WindowsHidDiscovery.FindUpsDevices();
         if (devices.Count == 0)
@@ -60,9 +66,9 @@ internal static class Commands
         {
             await using WindowsHidTransport ups = WindowsHidTransport.Open(device);
 
-            PrintStatus(await ups.QueryAsync(UpsQuery.Status));
-            PrintInfo(await ups.QueryAsync(UpsQuery.Info));
-            PrintRating(await ups.QueryAsync(UpsQuery.Rating));
+            PrintStatus(await ups.QueryAsync(UpsQuery.Status, cancellationToken));
+            PrintInfo(await ups.QueryAsync(UpsQuery.Info, cancellationToken));
+            PrintRating(await ups.QueryAsync(UpsQuery.Rating, cancellationToken));
             return ExitCodes.Ok;
         }
         catch (UpsTransportException ex)

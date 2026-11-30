@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.CommandLine;
 using UPSight.Cli;
 
 if (!OperatingSystem.IsWindows())
@@ -8,10 +9,12 @@ if (!OperatingSystem.IsWindows())
     return ExitCodes.Usage;
 }
 
-return args switch
+ParseResult command = Commands.CreateRoot().Parse(args);
+if (command.Errors.Count > 0)
 {
-    ["list"] => Commands.List(),
-    ["probe"] => await Commands.ProbeAsync(),
-    [] or ["help"] or ["-h"] or ["--help"] => Commands.Usage(Console.Out, ExitCodes.Ok),
-    _ => Commands.Usage(Console.Error, ExitCodes.Usage),
-};
+    // The default action prints the errors and the help text. Our exit code says why it stopped.
+    await command.InvokeAsync();
+    return ExitCodes.Usage;
+}
+
+return await command.InvokeAsync();

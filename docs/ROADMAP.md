@@ -18,7 +18,7 @@
       reference unit's captured replies. Recording files come with `dump`
 - [ ] `UPSight.Cli`: `list` (devices), `probe` (one Status/Info/Rating), `watch` (live table),
       `dump` (diagnostics bundle for bug reports). `list` and `probe` are done and verified on the
-      reference UPS; `watch` and `dump` are left (probably with `System.CommandLine`) (next step)
+      reference UPS. The CLI uses `System.CommandLine`; `watch` and `dump` are left (next step)
 - [ ] Verify on the reference UPS: pull the mains plug briefly and confirm that bit b7 flips and the
       battery voltage drops
 
