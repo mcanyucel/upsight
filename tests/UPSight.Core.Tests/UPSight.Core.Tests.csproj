@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\UPSight.Core\UPSight.Core.csproj" />
+    <ProjectReference Include="..\..\src\UPSight.Transport.Mock\UPSight.Transport.Mock.csproj" />
   </ItemGroup>
 
 </Project>

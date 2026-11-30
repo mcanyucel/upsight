@@ -4,6 +4,7 @@
     <Project Path="src/UPSight.Cli/UPSight.Cli.csproj" />
     <Project Path="src/UPSight.Core/UPSight.Core.csproj" />
     <Project Path="src/UPSight.Storage.Sqlite/UPSight.Storage.Sqlite.csproj" />
+    <Project Path="src/UPSight.Transport.Mock/UPSight.Transport.Mock.csproj" />
     <Project Path="src/UPSight.Transport.WindowsHid/UPSight.Transport.WindowsHid.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -27,6 +27,7 @@ upsight/
       Abstractions/            IUpsTransport, IClock, IShutdownService, ISampleStore
     UPSight.Transport.WindowsHid/
                                device discovery (SetupAPI or PnP), HidD_GetIndexedString queries
+    UPSight.Transport.Mock/    scripted replies for tests and running without hardware
     UPSight.Storage.Sqlite/    sample history, retention, CSV export
     UPSight.App/               Avalonia: dashboard, charts, tray, settings, notifications
     UPSight.Cli/               upsight list | probe | watch | dump (diagnostics, bug reports)
@@ -51,7 +52,8 @@ public interface IUpsTransport : IAsyncDisposable
 - `UpsQuery` is a closed enum. There is no raw-index API (see [SAFETY.md](SAFETY.md)).
 - The Windows HID implementation opens the device with zero access rights and calls
   `HidD_GetIndexedString`. It must serialize calls (one at a time) and apply a timeout.
-- A `FakeTransport` that replays recorded replies is used by tests and for UI work without hardware.
+- A `MockTransport` (`UPSight.Transport.Mock`) that answers from scripted replies is used by tests and
+  for UI work without hardware.
 
 ### Monitoring
 
