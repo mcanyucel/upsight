@@ -28,10 +28,17 @@ internal static class Commands
         probe.SetAction((_, cancellationToken) => ProbeAsync(cancellationToken));
 
         Option<double> watchInterval = IntervalOption(defaultSeconds: 2);
+        watchInterval.Description += " A replay uses the recorded pace unless this is given.";
 
         Option<bool> watchMock = new("--mock")
         {
             Description = "Play a simulated power cut instead of reading a real UPS.",
+        };
+
+        Option<string> replay = new("--replay")
+        {
+            Description = "Play back a file made by 'upsight dump' instead of reading a real UPS.",
+            HelpName = "dump.json",
         };
 
         Option<bool> noColor = new("--no-color")
@@ -43,11 +50,20 @@ internal static class Commands
         {
             watchInterval,
             watchMock,
+            replay,
             noColor,
         };
+        watch.Validators.Add(result =>
+        {
+            if (result.GetResult(watchMock) is { Implicit: false } && result.GetResult(replay) is { Implicit: false })
+            {
+                result.AddError("Use either --mock or --replay, not both.");
+            }
+        });
         watch.SetAction((result, cancellationToken) => WatchAsync(
-            TimeSpan.FromSeconds(result.GetValue(watchInterval)),
+            result.GetResult(watchInterval) is { Implicit: false } ? TimeSpan.FromSeconds(result.GetValue(watchInterval)) : null,
             result.GetValue(watchMock),
+            result.GetValue(replay),
             result.GetValue(noColor),
             cancellationToken));
 
@@ -173,20 +189,62 @@ internal static class Commands
         }
     }
 
-    public static async Task<int> WatchAsync(TimeSpan interval, bool mock, bool noColor, CancellationToken cancellationToken)
+    /// <param name="interval">The time between readings, or null for the default (2 s, or the recorded pace).</param>
+    /// <param name="mock">Play the simulated power cut.</param>
+    /// <param name="replayPath">A dump file to play back, or null.</param>
+    /// <param name="noColor">Turn colour off.</param>
+    /// <param name="cancellationToken">Cancelled by Ctrl+C.</param>
+    public static async Task<int> WatchAsync(
+        TimeSpan? interval,
+        bool mock,
+        string? replayPath,
+        bool noColor,
+        CancellationToken cancellationToken)
     {
-        IUpsTransport? ups = mock ? PowerCutScenario.Create() : OpenFirst(Console.Out).Ups;
-        if (ups is null)
+        IUpsTransport? ups;
+        int? count = null; // a replay stops after its last status reading
+        if (replayPath is not null)
         {
-            return ExitCodes.Failed;
+            Recording? recording = LoadRecording(replayPath);
+            count = recording?.Readings.Count(reading => reading.Query == UpsQuery.Status);
+            if (recording is null || count == 0)
+            {
+                if (count == 0)
+                {
+                    Console.Error.WriteLine($"{replayPath} has no status readings to play back.");
+                }
+
+                return ExitCodes.Failed;
+            }
+
+            // A hand-edited file could ask for any pace; keep it within what --interval allows.
+            interval ??= recording.Interval is { } recorded
+                ? TimeSpan.FromMilliseconds(Math.Clamp(recorded.TotalMilliseconds, 500, 3_600_000))
+                : null;
+            ups = MockTransport.FromRecording(recording);
+            Console.WriteLine(
+                $"Replaying {replayPath}: {count} status readings taken {recording.Taken.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture)}"
+                + (recording.Upsight is { } version ? $" by UPSight {version}" : string.Empty)
+                + ".");
+            Console.WriteLine("(The time column shows the time now, not when the readings were taken.)");
         }
+        else
+        {
+            ups = mock ? PowerCutScenario.Create() : OpenFirst(Console.Out).Ups;
+            if (ups is null)
+            {
+                return ExitCodes.Failed;
+            }
+        }
+
+        TimeSpan every = interval ?? TimeSpan.FromSeconds(2);
 
         await using (ups)
         {
             try
             {
                 var writer = new ConsoleLineWriter(ConsoleLineWriter.ShouldUseColor(noColor));
-                string seconds = interval.TotalSeconds.ToString("0.##", CultureInfo.InvariantCulture);
+                string seconds = every.TotalSeconds.ToString("0.##", CultureInfo.InvariantCulture);
 
                 // Printed first: reading the details can take a few seconds if the UPS does not answer.
                 Console.WriteLine($"UPS: {ups.Device.Product ?? "(no product string)"}  {ups.Device.Path}");
@@ -195,7 +253,12 @@ internal static class Commands
                 Console.WriteLine();
                 writer.WriteDim(StatusLine.Header);
 
-                await WatchLoop.RunAsync(ups, interval, writer.Write, cancellationToken);
+                await WatchLoop.RunAsync(ups, every, writer.Write, count, cancellationToken);
+                if (count is { } readings && !cancellationToken.IsCancellationRequested)
+                {
+                    Console.WriteLine();
+                    Console.WriteLine($"End of recording ({readings} status readings).");
+                }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -241,6 +304,31 @@ internal static class Commands
         Console.Error.WriteLine(
             $"{(complete ? "Done" : "Stopped early")}: {recording.Readings.Count} replies, {errors} with errors.");
         return ExitCodes.Ok;
+    }
+
+    // Reads a dump file. Returns null, after saying why, if it cannot be read.
+    private static Recording? LoadRecording(string path)
+    {
+        string text;
+        try
+        {
+            text = File.ReadAllText(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            Console.Error.WriteLine($"Cannot read {path}: {ex.Message}");
+            return null;
+        }
+
+        try
+        {
+            return RecordingJson.Read(text);
+        }
+        catch (FormatException ex)
+        {
+            Console.Error.WriteLine($"{path} is not a dump this UPSight can read. {ex.Message}");
+            return null;
+        }
     }
 
     // Finds the UPS units and opens the first. Returns no transport, after saying why, if that

@@ -101,4 +101,22 @@ public sealed class CommandLineTests
         ParseError error = Assert.Single(result.Errors);
         Assert.StartsWith("--count must be", error.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Watch_takes_a_dump_file_to_replay()
+    {
+        ParseResult result = Commands.CreateRoot().Parse("watch --replay dump.json");
+
+        Assert.Empty(result.Errors);
+        Assert.Equal("dump.json", result.GetValue<string>("--replay"));
+    }
+
+    [Fact]
+    public void Watch_does_not_take_both_mock_and_replay()
+    {
+        ParseResult result = Commands.CreateRoot().Parse("watch --mock --replay dump.json");
+
+        ParseError error = Assert.Single(result.Errors);
+        Assert.Equal("Use either --mock or --replay, not both.", error.Message);
+    }
 }

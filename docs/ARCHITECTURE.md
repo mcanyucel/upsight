@@ -57,8 +57,9 @@ public interface IUpsTransport : IAsyncDisposable
   for UI work without hardware.
 - `RecordingTransport` wraps any transport and writes down each query with its raw reply or error
   and its timing. `upsight dump` saves that as JSON (`RecordingJson`, format `upsight-dump/1`): plain
-  ASCII, raw replies only, `at`/`ms` in milliseconds. A dump from someone's UPS can later be
-  replayed by `MockTransport` as a test case.
+  ASCII, raw replies only, `at`/`ms` in milliseconds. `RecordingJson.Read` and
+  `MockTransport.FromRecording` play a dump back, so a dump from someone's UPS becomes a test case
+  or a `watch --replay` session without the hardware.
 
 ### Monitoring
 

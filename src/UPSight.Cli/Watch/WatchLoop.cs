@@ -10,8 +10,10 @@ internal static class WatchLoop
 {
     /// <summary>
     /// Reads the status every <paramref name="interval"/> and passes one line per reading to
-    /// <paramref name="write"/>, until <paramref name="cancellationToken"/> is cancelled.
+    /// <paramref name="write"/>, until <paramref name="cancellationToken"/> is cancelled or
+    /// <paramref name="count"/> readings have been taken.
     /// </summary>
+    /// <param name="count">How many readings to take, or null to go on until cancelled.</param>
     /// <remarks>
     /// Communication errors and unreadable replies become error lines; the loop keeps going.
     /// Cancellation (Ctrl+C) is the normal way to stop, so it returns instead of throwing.
@@ -20,6 +22,7 @@ internal static class WatchLoop
         IUpsTransport ups,
         TimeSpan interval,
         Action<WatchLine> write,
+        int? count,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ups);
@@ -28,6 +31,7 @@ internal static class WatchLoop
         // Kept across errors, so a power cut during a communication error is still noticed.
         UpsStatusFlags? previous = null;
         bool failed = false;
+        int taken = 0;
 
         // A PeriodicTimer does not drift, and skips ticks that were missed while a query hung.
         using PeriodicTimer timer = new(interval);
@@ -55,6 +59,11 @@ internal static class WatchLoop
                 {
                     write(StatusLine.ForError(now, ex.Message));
                     failed = true;
+                }
+
+                if (++taken == count)
+                {
+                    break;
                 }
             }
             while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));

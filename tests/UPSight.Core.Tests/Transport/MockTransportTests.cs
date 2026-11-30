@@ -99,4 +99,43 @@ public sealed class MockTransportTests
         Assert.True(InfoParser.TryParse(await ups.QueryAsync(UpsQuery.Info, Ct), out _));
         Assert.True(RatingParser.TryParse(await ups.QueryAsync(UpsQuery.Rating, Ct), out _));
     }
+    [Fact]
+    public async Task Plays_back_a_recording_in_order_then_repeats_the_last()
+    {
+        var device = new UpsDeviceInfo("recorded://ups", 0x0001, 0x0000, "MEC0003");
+        await using MockTransport ups = MockTransport.FromRecording(new Recording
+        {
+            Device = device,
+            Taken = DateTimeOffset.UnixEpoch,
+            Readings =
+            [
+                new RecordedReading(TimeSpan.Zero, UpsQuery.Info, TimeSpan.Zero, "#info\r", null),
+                new RecordedReading(TimeSpan.Zero, UpsQuery.Status, TimeSpan.Zero, "first", null),
+                new RecordedReading(TimeSpan.Zero, UpsQuery.Status, TimeSpan.Zero, null, "timed out"),
+                new RecordedReading(TimeSpan.Zero, UpsQuery.Status, TimeSpan.Zero, "last", null),
+            ],
+        });
+
+        Assert.Same(device, ups.Device);
+        Assert.Equal("#info\r", await ups.QueryAsync(UpsQuery.Info, Ct));
+        Assert.Equal("first", await ups.QueryAsync(UpsQuery.Status, Ct));
+        UpsTransportException ex = await Assert.ThrowsAsync<UpsTransportException>(() => ups.QueryAsync(UpsQuery.Status, Ct));
+        Assert.Equal("timed out", ex.Message);
+        Assert.Equal("last", await ups.QueryAsync(UpsQuery.Status, Ct));
+        Assert.Equal("last", await ups.QueryAsync(UpsQuery.Status, Ct));
+    }
+
+    [Fact]
+    public async Task A_query_missing_from_the_recording_fails_like_a_silent_ups()
+    {
+        await using MockTransport ups = MockTransport.FromRecording(new Recording
+        {
+            Device = MockTransport.DefaultDevice,
+            Taken = DateTimeOffset.UnixEpoch,
+            Readings = [],
+        });
+
+        UpsTransportException ex = await Assert.ThrowsAsync<UpsTransportException>(() => ups.QueryAsync(UpsQuery.Rating, Ct));
+        Assert.Equal("The recording has no Rating reply.", ex.Message);
+    }
 }

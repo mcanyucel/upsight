@@ -47,6 +47,42 @@ public sealed class MockTransport : IUpsTransport
         .Reply(UpsQuery.Info, "#" + new string(' ', 15) + " " + new string(' ', 10) + " " + "V3.8      " + "\r")
         .Reply(UpsQuery.Rating, "#   .   .  24.00   . \r");
 
+    /// <summary>
+    /// A mock that plays back a recording (a dump file): each reply or error comes back in the
+    /// order it was recorded, and the last one of each query repeats.
+    /// </summary>
+    /// <remarks>
+    /// Timings are not played back; the caller decides the pace. A query with nothing recorded
+    /// fails with a communication error, as a UPS that does not answer would.
+    /// </remarks>
+    public static MockTransport FromRecording(Recording recording)
+    {
+        ArgumentNullException.ThrowIfNull(recording);
+
+        var ups = new MockTransport(recording.Device);
+        foreach (RecordedReading reading in recording.Readings)
+        {
+            if (reading.Reply is { } reply)
+            {
+                ups.Reply(reading.Query, reply);
+            }
+            else
+            {
+                ups.Fail(reading.Query, reading.Error ?? "Failed (no message was recorded).");
+            }
+        }
+
+        foreach (UpsQuery query in Enum.GetValues<UpsQuery>())
+        {
+            if (!ups._steps.ContainsKey(query))
+            {
+                ups.Fail(query, $"The recording has no {query} reply.");
+            }
+        }
+
+        return ups;
+    }
+
     /// <summary>Adds a step: the next <paramref name="query"/> returns <paramref name="reply"/>.</summary>
     public MockTransport Reply(UpsQuery query, string reply)
     {

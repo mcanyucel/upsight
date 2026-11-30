@@ -120,6 +120,83 @@ public sealed class RecordingJsonTests
 
         using JsonDocument json = JsonDocument.Parse(RecordingJson.Write(recording));
 
-        Assert.Equal("(�\r", json.RootElement.GetProperty("readings")[0].GetProperty("reply").GetString());
+        Assert.Equal("(\ufffd\r", json.RootElement.GetProperty("readings")[0].GetProperty("reply").GetString());
     }
+    [Fact]
+    public void Reads_back_what_it_writes()
+    {
+        Recording written = new()
+        {
+            Device = new UpsDeviceInfo(DevicePath, 0x0001, 0x0000, "G\u00fc\u00e7"),
+            Readings =
+            [
+                new RecordedReading(TimeSpan.FromMilliseconds(3), UpsQuery.Info, TimeSpan.FromMilliseconds(41), "#V3.8\r", null),
+                new RecordedReading(TimeSpan.FromMilliseconds(50), UpsQuery.Rating, TimeSpan.FromMilliseconds(40), "#   .   .  24.00   . \r", null),
+                new RecordedReading(TimeSpan.FromMilliseconds(1000), UpsQuery.Status, TimeSpan.FromMilliseconds(3001), null, "timed out"),
+            ],
+            Taken = new DateTimeOffset(2026, 11, 30, 14, 5, 0, TimeSpan.FromHours(3)),
+            Upsight = "0.1.0+abc",
+            Os = "Microsoft Windows 10.0.26300",
+            Runtime = ".NET 11.0.0",
+            DevicesFound = 2,
+            Interval = TimeSpan.FromSeconds(5),
+        };
+
+        Recording read = RecordingJson.Read(RecordingJson.Write(written));
+
+        // Readings is a list, so compare it on its own; the rest compares as a record.
+        Assert.Equal(written.Readings, read.Readings);
+        Assert.Equal(written with { Readings = [] }, read with { Readings = [] });
+    }
+
+    [Fact]
+    public void Reads_a_hand_edited_file_with_comments_and_fields_it_does_not_know()
+    {
+        string json = """
+            {
+              // A test case typed by hand.
+              "format": "upsight-dump/1",
+              "comment": "from a forum post",
+              "taken": "2026-11-30T14:05:00+03:00",
+              "device": { "vid": "0001", "pid": "0000", "path": "mock://forum" },
+              "readings": [
+                { "at": 0, "query": "Status", "ms": 0, "reply": "(227.0 000.0 227.0 012 49.9 27.1 29.0 00001000\r" },
+              ],
+            }
+            """;
+
+        Recording read = RecordingJson.Read(json);
+
+        Assert.Equal("mock://forum", read.Device.Path);
+        Assert.Null(read.Device.Product);
+        Assert.Null(read.Upsight);
+        Assert.Null(read.Interval);
+        Assert.Equal(UpsQuery.Status, Assert.Single(read.Readings).Query);
+    }
+
+    [Theory]
+    [InlineData("not json", "not valid JSON")]
+    [InlineData("[]", "the file: expected an object, got a list")]
+    [InlineData("""{"format":"upsight-dump/2"}""", "format: this version of UPSight reads \"upsight-dump/1\" (got \"upsight-dump/2\")")]
+    [InlineData("""{"format":"upsight-dump/1","taken":"2026-11-30T14:05:00+03:00","readings":[]}""", "device: missing")]
+    [InlineData(Start + """ "vid":"1","pid":"0000","path":"p"},"readings":[]}""", "device.vid: expected four hex digits")]
+    [InlineData(Start + Device + """ "readings":{}}""", "readings: expected a list, got an object")]
+    [InlineData(Start + Device + """ "readings":[{"at":0,"query":"Beeper","ms":0,"reply":"x"}]}""", "readings[0].query: expected one of Status, Info, Rating (got \"Beeper\")")]
+    [InlineData(Start + Device + """ "readings":[{"at":0,"query":"0","ms":0,"reply":"x"}]}""", "readings[0].query: expected one of")]
+    [InlineData(Start + Device + """ "readings":[{"at":0,"query":"status","ms":0,"reply":"x"}]}""", "readings[0].query: expected one of")]
+    [InlineData(Start + Device + """ "readings":[{"at":0,"query":"Status","ms":0}]}""", "readings[0]: needs exactly one of \"reply\" and \"error\"")]
+    [InlineData(Start + Device + """ "readings":[{"at":0,"query":"Status","ms":0,"reply":"x","error":"y"}]}""", "readings[0]: needs exactly one")]
+    [InlineData(Start + Device + """ "readings":[{"at":-1,"query":"Status","ms":0,"reply":"x"}]}""", "readings[0].at: expected a whole number of 0 or more, got -1")]
+    [InlineData(Start + Device + """ "readings":[{"at":1.5,"query":"Status","ms":0,"reply":"x"}]}""", "readings[0].at: expected a whole number")]
+    [InlineData(Start + Device + """ "readings":[{"at":0,"query":"Status","ms":0,"reply":5}]}""", "readings[0].reply: expected text, got a number")]
+    public void Rejects_a_broken_file_and_names_the_field(string json, string message)
+    {
+        FormatException ex = Assert.Throws<FormatException>(() => RecordingJson.Read(json));
+
+        Assert.StartsWith(message, ex.Message, StringComparison.Ordinal);
+    }
+
+    private const string Start = """{"format":"upsight-dump/1","taken":"2026-11-30T14:05:00+03:00","device":{""";
+
+    private const string Device = """ "vid":"0001","pid":"0000","path":"p"},""";
 }

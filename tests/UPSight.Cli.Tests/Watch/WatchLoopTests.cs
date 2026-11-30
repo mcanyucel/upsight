@@ -101,9 +101,21 @@ public sealed class WatchLoopTests
         await cancelled.CancelAsync();
 
         List<WatchLine> lines = [];
-        await WatchLoop.RunAsync(ups, Fast, lines.Add, cancelled.Token);
+        await WatchLoop.RunAsync(ups, Fast, lines.Add, count: null, cancelled.Token);
 
         Assert.Empty(lines);
+    }
+
+    [Fact]
+    public async Task Stops_by_itself_after_the_given_number_of_readings()
+    {
+        await using MockTransport ups = MockTransport.ReferenceUnit();
+
+        List<WatchLine> lines = [];
+        await WatchLoop.RunAsync(ups, Fast, lines.Add, count: 2, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["on mains", "on mains"], Summary(lines));
+        Assert.Equal(2, ups.Received.Count);
     }
 
     // Runs the loop until it has written the given number of lines, like pressing Ctrl+C then.
@@ -124,6 +136,7 @@ public sealed class WatchLoopTests
                     stop.Cancel();
                 }
             },
+            count: null,
             stop.Token);
 
         Assert.Equal(readings, lines.Count);
