@@ -10,7 +10,8 @@ namespace UPSight.Cli.Watch;
 /// </summary>
 /// <remarks>
 /// Numbers always use a dot as the decimal separator, whatever the system language, so logs
-/// look the same on every machine.
+/// look the same on every machine. Lines are plain ASCII ("C", "&lt;-"): when the output is
+/// redirected, Windows encodes it with the console's old code page, which has no arrow.
 /// </remarks>
 internal static class StatusLine
 {
@@ -51,7 +52,7 @@ internal static class StatusLine
             Number(status.LoadPercent, "%"),
             Number(status.InputFrequency, "Hz"),
             Number(status.BatteryVoltage, "V"),
-            Number(status.Temperature, "°C"));
+            Number(status.Temperature, "C"));
 
         (string state, Severity severity) = State(status.Flags);
 
@@ -74,7 +75,7 @@ internal static class StatusLine
             }
         }
 
-        string highlighted = notes.Count == 0 ? state : $"{state}  ← {string.Join(", ", notes)}";
+        string highlighted = notes.Count == 0 ? state : $"{state}  <- {string.Join(", ", notes)}";
         return new WatchLine(plain, highlighted, severity);
     }
 

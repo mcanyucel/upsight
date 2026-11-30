@@ -18,9 +18,12 @@
       reference unit's captured replies. Recording files come with `dump`
 - [ ] `UPSight.Cli`: `list` (devices), `probe` (one Status/Info/Rating), `watch` (live table),
       `dump` (diagnostics bundle for bug reports). `list` and `probe` are done and verified on the
-      reference UPS. The CLI uses `System.CommandLine`; `watch` and `dump` are left (next step)
-- [ ] Verify on the reference UPS: pull the mains plug briefly and confirm that bit b7 flips and the
-      battery voltage drops
+      reference UPS. `watch` is done (one line per reading, colour by state, notes on flag changes,
+      `--interval`, `--no-color`, `--mock` plays a simulated power cut); it has only run with
+      `--mock` so far. The CLI uses `System.CommandLine`. `dump` is left (next step)
+- [ ] Verify on the reference UPS: run `upsight watch > unplug.log`, pull the mains plug briefly and
+      confirm that bit b7 flips and the battery voltage drops. Add the captured on-battery replies
+      to PROTOCOL.md and replace the made-up ones in `PowerCutScenario`
 
 ## M2: App basics
 

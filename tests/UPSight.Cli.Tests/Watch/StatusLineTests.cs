@@ -21,7 +21,7 @@ public sealed class StatusLineTests
     {
         WatchLine line = StatusLine.ForStatus(At, Parse(OnMains), previous: null);
 
-        Assert.Equal("11:42:05  227.0V  227.0V   12%  49.9Hz    27.1V  29.0°C  on mains", line.ToString());
+        Assert.Equal("11:42:05  227.0V  227.0V   12%  49.9Hz    27.1V   29.0C  on mains", line.ToString());
         Assert.Equal("on mains", line.Highlighted);
         Assert.Equal(Severity.Ok, line.Severity);
     }
@@ -49,8 +49,8 @@ public sealed class StatusLineTests
         WatchLine lost = StatusLine.ForStatus(At, Parse(OnBattery), previous: UpsStatusFlags.StandbyType);
         WatchLine back = StatusLine.ForStatus(At, Parse(OnMains), previous: UpsStatusFlags.StandbyType | UpsStatusFlags.UtilityFail);
 
-        Assert.Equal("ON BATTERY  ← mains lost", lost.Highlighted);
-        Assert.Equal("on mains  ← mains back", back.Highlighted);
+        Assert.Equal("ON BATTERY  <- mains lost", lost.Highlighted);
+        Assert.Equal("on mains  <- mains back", back.Highlighted);
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class StatusLineTests
 
         WatchLine line = StatusLine.ForStatus(At, status, previous: UpsStatusFlags.StandbyType, recovered: true);
 
-        Assert.Equal("LOW BATTERY  ← UPS answering again, mains lost, battery low", line.Highlighted);
+        Assert.Equal("LOW BATTERY  <- UPS answering again, mains lost, battery low", line.Highlighted);
         Assert.Equal(Severity.Error, line.Severity);
     }
 

@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\UPSight.Core\UPSight.Core.csproj" />
+    <ProjectReference Include="..\UPSight.Transport.Mock\UPSight.Transport.Mock.csproj" />
     <ProjectReference Include="..\UPSight.Transport.WindowsHid\UPSight.Transport.WindowsHid.csproj" />
   </ItemGroup>
 
