@@ -103,6 +103,35 @@ Status bits (left to right = b7 to b0):
 Observed load behaviour on the reference system (PC plus two monitors): about 15 % idle, and 3 of 5
 bars on the UPS LCD under a sustained ~125 W CPU stress test.
 
+### On battery (reference unit)
+
+Captured with `upsight dump -n 120 -i 1` while the mains plug was pulled for about 48 s (load: PC and
+one monitor). The full file is `tests/recordings/reference-unplug-2026-11-30.json`.
+
+```
+(228.0 000.0 227.0 011 50.0 27.1 29.0 00001000\r     on mains, just before the cut     (reading 26)
+(000.0 000.0 220.0 014 00.0 26.3 29.0 10001000\r     first reading on battery          (reading 27)
+(000.0 000.0 220.0 027 00.0 25.0 29.0 10001000\r     last reading on battery           (reading 74)
+(000.0 000.0 220.0 026 50.0 25.4 29.0 00001000\r     first reading after mains is back (reading 75)
+(227.0 000.0 227.0 011 49.8 25.7 29.0 00001000\r     first full mains reading          (reading 78)
+```
+
+- b7 is set, input voltage and frequency read `000.0` and `00.0`, and output is a fixed `220.0`
+  (an inverter set point, not a measurement).
+- Load rose from 14 % to 27 %. The battery fell from 27.1 V to about 25.0 V in 48 s and was charging
+  again afterwards (26.6 V after another 45 s).
+- The input fault voltage `NNN.N` stayed `000.0` throughout: this unit does not record the outage there.
+- Temperature read `29.0` in every reply of every capture so far; it is probably a fixed value.
+- No other flag changed. Battery low (b6) and AVR (b5) have not been captured yet.
+
+**The chip caches its reply.** Every reply took 1 to 2 ms and none failed at one read per second, but
+the values change only every 3 to 4 s. Polling faster than about every 2 s gains nothing.
+
+**Decide on-mains from the flag, not from the voltages.** The reply can be partly updated: for about
+3 s after mains came back, b7 was clear and the frequency was 50.0, but the input still read `000.0`
+and the output and load still showed the on-battery values. Never infer the power state from the
+input voltage, and do not compare fields of one reply as if they were taken at the same moment.
+
 ## `I`: information
 
 Captured: `#                           V3.8      \r`
