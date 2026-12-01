@@ -35,7 +35,7 @@
       in Core, `IUpsSource`, CommunityToolkit.Mvvm with a DI composition root, `--mock`, a Dashboard
       tab (state badge, value tiles, battery Full / OK / Low from `BatteryGauge`) and a Details tab.
       Not yet run on the real UPS
-- [ ] Tray icon with state, hide-to-tray on close, single instance
+- [x] Tray icon with state, hide-to-tray on close, single instance
 - [ ] Toast notifications for state changes
 
 ## M3: History and charts

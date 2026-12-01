@@ -105,11 +105,15 @@ public interface IUpsTransport : IAsyncDisposable
   lead-acid cell: the UPS's own b6 flag first, then thresholds (full 26.8 V on mains or 25.6 V on
   battery, low below 23.0 V, for a 24 V pack). On mains "OK" is shown as "OK, charging".
 - Charts: voltage in/out, load, battery voltage, temperature. Time ranges 10 min, 1 h, 24 h, 7 d.
-- Tray: icon shows the state (online / on battery / low / comm lost). Closing the window hides it to
-  the tray. Menu: Open, Pause notifications, Quit.
+- Tray (`TrayController`): the icon (drawn at run time by `StateIcons` in the badge colour, also used
+  as the window icon) and its tooltip follow the state; a click opens the window. Closing the window
+  hides it to the tray (only when the user closes it: Windows shutdown or logoff still closes the
+  app). Menu: Open, Pause notifications, Quit.
 - Settings: poll interval, UPS rating (VA/W), shutdown rule, notification options, start with Windows
   (HKCU `Run` key), data retention.
-- Single instance. Settings stored as JSON in `%APPDATA%\UPSight\`, database in
+- Single instance (`SingleInstance`): a named mutex per user session (`Local\UPSight`, or
+  `Local\UPSight.Mock` with `--mock`); a second copy signals a named event so the first shows its
+  window, then exits. Settings stored as JSON in `%APPDATA%\UPSight\`, database in
   `%LOCALAPPDATA%\UPSight\`.
 
 ### Later: service split
