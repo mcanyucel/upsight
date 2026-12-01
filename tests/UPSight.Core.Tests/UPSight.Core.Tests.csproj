@@ -8,6 +8,8 @@
 
   <ItemGroup>
     <Content Include="xunit.runner.json" CopyToOutputDirectory="IfDifferent" />
+    <!-- Captures from real UPS units, copied next to the test DLL as recordings\*.json. -->
+    <None Include="..\recordings\*.json" LinkBase="recordings" CopyToOutputDirectory="IfDifferent" />
   </ItemGroup>
 
   <ItemGroup>

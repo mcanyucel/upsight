@@ -22,7 +22,7 @@ upsight/
   src/
     UPSight.Core/              no UI, no OS calls
       Protocol/                Megatec Q1/I/F parsers, status flags, sample model
-      Monitoring/              poll loop, state machine (Online / OnBattery / LowBattery / CommLost)
+      Monitoring/              poll loop, state tracker (OnMains / OnBattery / LowBattery / Fault / CommLost)
       Rules/                   notification and shutdown rules (pure, testable)
       Abstractions/            IUpsTransport, IClock, IShutdownService, ISampleStore
     UPSight.Transport.WindowsHid/
@@ -65,8 +65,10 @@ public interface IUpsTransport : IAsyncDisposable
 
 - Poll loop (default every 2 s), produces `UpsSample` records: timestamp, parsed fields, status flags,
   raw reply.
-- State machine: `Unknown -> Online <-> OnBattery -> LowBattery`, plus `CommLost` from any state.
-  Events are raised on transitions.
+- State tracker (`UpsStateTracker`): `Unknown`, `OnMains`, `OnBattery`, `LowBattery`, `Fault` (b4 UPS
+  failed or b1 shutdown active), and `CommLost` after 3 failed readings in a row. It decides from the
+  status flags only, never from the voltages. Each reading returns the change it caused, if any; the
+  poll loop raises events for them. (`OnMains`, not `Online`: "online" is a UPS type, flag b3.)
 - Hot-plug: rediscover the device if it disappears, and back off when no device is found.
 
 ### Rules

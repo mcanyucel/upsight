@@ -5,7 +5,7 @@
 - [x] `git init`, `.gitignore` (dotnet), `.editorconfig`
 - [x] `UPSight.slnx`, `Directory.Build.props` (net11.0, nullable, TreatWarningsAsErrors)
 - [x] Project skeletons from [ARCHITECTURE.md](ARCHITECTURE.md)
-- [ ] GitHub repo plus Actions workflow (build and test on `windows-latest`) (deferred: repo is local only for now)
+- [ ] GitHub repo plus Actions workflow (build and test on `windows-latest`) (repo created 2026-12-01 at `mcanyucel/upsight`; Actions workflow deferred)
 - [x] Decide the GPL header style for source files (SPDX line: `// SPDX-License-Identifier: GPL-3.0-or-later`)
 
 ## M1: Protocol and CLI (no UI)
