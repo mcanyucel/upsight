@@ -45,6 +45,32 @@ public sealed class ReplayTests
         Assert.Equal(WithoutTime(direct), WithoutTime(replayed));
     }
 
+    [Fact]
+    public async Task Replaying_the_reference_unplug_capture_notes_mains_lost_and_mains_back()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        string path = Path.Combine(AppContext.BaseDirectory, "recordings", "reference-unplug-2026-11-30.json");
+
+        List<WatchLine> lines = [];
+        await using (MockTransport ups = MockTransport.FromRecording(RecordingJson.Read(File.ReadAllText(path))))
+        {
+            await WatchLoop.RunAsync(ups, Fast, lines.Add, 120, ct);
+        }
+
+        // Mains pulled before reading 27 and back at reading 75. Reading 75 still shows input 000.0,
+        // so "mains back" must come from the flag, not from the input voltage.
+        Assert.Equal(
+        [
+            .. Enumerable.Repeat("on mains", 27),
+            "ON BATTERY  <- mains lost",
+            .. Enumerable.Repeat("ON BATTERY", 47),
+            "on mains  <- mains back",
+            .. Enumerable.Repeat("on mains", 44),
+        ],
+        lines.Select(line => line.Highlighted));
+        Assert.All(lines, line => Assert.NotEqual(Severity.Error, line.Severity));
+    }
+
     // Each line starts with the time it was shown (HH:mm:ss), which can differ between the runs.
     private static List<string> WithoutTime(List<WatchLine> lines) => [.. lines.Select(line => line.ToString()[8..])];
 }
