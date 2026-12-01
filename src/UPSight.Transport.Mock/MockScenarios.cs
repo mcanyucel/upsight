@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using UPSight.Core.Abstractions;
-using UPSight.Transport.Mock;
 
-namespace UPSight.Cli.Watch;
+namespace UPSight.Transport.Mock;
 
 /// <summary>
-/// The simulated UPS behind <c>upsight watch --mock</c>: a short power cut that shows every
-/// state, colour and note without touching real hardware.
+/// Simulated UPS units for <c>--mock</c> in the CLI and the app, and for tests: they show every
+/// state without touching real hardware.
 /// </summary>
 /// <remarks>
 /// The on-mains and on-battery replies are real ones from the reference unit
@@ -15,10 +14,10 @@ namespace UPSight.Cli.Watch;
 /// the first reply after mains returns, and AVR are made up in the same style: they have not been
 /// captured yet.
 /// </remarks>
-internal static class PowerCutScenario
+public static class MockScenarios
 {
-    /// <summary>Creates a mock UPS that plays the scenario once, then stays on mains.</summary>
-    public static MockTransport Create()
+    /// <summary>A short power cut: plays once, then stays on mains.</summary>
+    public static MockTransport PowerCut()
     {
         MockTransport ups = MockTransport.ReferenceUnit(); // Info and Rating, and one reading on mains
 

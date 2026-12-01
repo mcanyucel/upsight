@@ -65,7 +65,7 @@ public sealed class WatchLoopTests
     [Fact]
     public async Task Plays_the_power_cut_scenario_then_stays_on_mains()
     {
-        await using MockTransport ups = PowerCutScenario.Create();
+        await using MockTransport ups = MockScenarios.PowerCut();
 
         List<WatchLine> lines = await RunAsync(ups, readings: 18);
 

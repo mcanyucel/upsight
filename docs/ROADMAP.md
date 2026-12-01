@@ -27,7 +27,7 @@
 - [x] Verify on the reference UPS: captured 2026-11-30 with `upsight dump -n 120 -i 1` while the
       mains plug was pulled for about 48 s (`tests/recordings/reference-unplug-2026-11-30.json`).
       Bit b7 flips and the battery fell from 27.1 V to about 25.0 V. The on-battery replies are in
-      PROTOCOL.md, `PowerCutScenario` uses the real ones, and a replay test checks the capture
+      PROTOCOL.md, `MockScenarios.PowerCut` uses the real ones, and a replay test checks the capture
 
 ## M2: App basics
 
@@ -69,7 +69,7 @@
 
 - How does the chip behave when Windows sleeps and resumes, and on USB unplug/replug?
 - What does `Q1` report near battery low (b6) and with AVR active (b5) on the reference unit? Capture
-  real samples for tests; `PowerCutScenario` still makes these up.
+  real samples for tests; `MockScenarios.PowerCut` still makes these up.
 - Exact NUT `krauler` index table: verify against NUT source (`drivers/nutdrv_qx.c` /
   `drivers/blazer_usb.c`) before documenting any non-query index as known.
 

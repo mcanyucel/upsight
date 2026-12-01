@@ -19,7 +19,7 @@ public sealed class ReplayTests
         CancellationToken ct = TestContext.Current.CancellationToken;
 
         // Dump the simulated UPS and turn it into the file text, as 'upsight dump --mock' does.
-        await using var recorder = new RecordingTransport(PowerCutScenario.Create());
+        await using var recorder = new RecordingTransport(MockScenarios.PowerCut());
         await DumpRunner.RunAsync(recorder, Readings, Fast, ct);
         string file = RecordingJson.Write(new Recording
         {
@@ -30,7 +30,7 @@ public sealed class ReplayTests
         });
 
         List<WatchLine> direct = [];
-        await using (MockTransport ups = PowerCutScenario.Create())
+        await using (MockTransport ups = MockScenarios.PowerCut())
         {
             await WatchLoop.RunAsync(ups, Fast, direct.Add, Readings, ct);
         }

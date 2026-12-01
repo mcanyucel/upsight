@@ -230,7 +230,7 @@ internal static class Commands
         }
         else
         {
-            ups = mock ? PowerCutScenario.Create() : OpenFirst(Console.Out).Ups;
+            ups = OpenFirst(Source(mock), Console.Out).Ups;
             if (ups is null)
             {
                 return ExitCodes.Failed;
@@ -272,8 +272,8 @@ internal static class Commands
     public static async Task<int> DumpAsync(int count, TimeSpan interval, bool mock, CancellationToken cancellationToken)
     {
         // Standard output is the JSON file, so every message goes to standard error.
-        (IUpsTransport? ups, int? devicesFound) = mock ? (PowerCutScenario.Create(), null) : OpenFirst(Console.Error);
-        if (ups is null)
+        UpsOpenResult opened = OpenFirst(Source(mock), Console.Error);
+        if (opened.Ups is not { } ups)
         {
             return ExitCodes.Failed;
         }
@@ -295,7 +295,7 @@ internal static class Commands
             Upsight = typeof(Commands).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
             Os = RuntimeInformation.OSDescription,
             Runtime = RuntimeInformation.FrameworkDescription,
-            DevicesFound = devicesFound,
+            DevicesFound = opened.DevicesFound,
             Interval = interval,
         };
         Console.Out.Write(RecordingJson.Write(recording));
@@ -331,31 +331,31 @@ internal static class Commands
         }
     }
 
-    // Finds the UPS units and opens the first. Returns no transport, after saying why, if that
-    // fails. Found is how many units were connected.
-    private static (IUpsTransport? Ups, int? Found) OpenFirst(TextWriter messages)
+    private static IUpsSource Source(bool mock) => mock ? new MockUpsSource() : new WindowsHidUpsSource();
+
+    // Opens the first UPS from the source. If that fails, says why and returns no transport.
+    // A missing UPS is reported on the given writer, a communication error on standard error.
+    private static UpsOpenResult OpenFirst(IUpsSource source, TextWriter messages)
     {
-        IReadOnlyList<UpsDeviceInfo> devices = WindowsHidDiscovery.FindUpsDevices();
-        if (devices.Count == 0)
+        UpsOpenResult opened = source.OpenFirst();
+        if (opened.DevicesFound > 1)
         {
-            messages.WriteLine("No UPS found (looking for USB 0001:0000). Try --mock to see a simulated one.");
-            return (null, 0);
+            messages.WriteLine($"({opened.DevicesFound} units found; using the first.)");
         }
 
-        if (devices.Count > 1)
+        if (opened.Problem is { } problem)
         {
-            messages.WriteLine($"({devices.Count} units found; using the first.)");
+            if (opened.DevicesFound == 0)
+            {
+                messages.WriteLine($"{problem} Try --mock to see a simulated one.");
+            }
+            else
+            {
+                Console.Error.WriteLine(problem);
+            }
         }
 
-        try
-        {
-            return (WindowsHidTransport.Open(devices[0]), devices.Count);
-        }
-        catch (UpsTransportException ex)
-        {
-            Console.Error.WriteLine($"Communication error: {ex.Message}");
-            return (null, devices.Count);
-        }
+        return opened;
     }
 
     // Model, firmware and battery voltage for the header, read once. Optional: if the UPS does

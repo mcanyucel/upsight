@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using UPSight.Cli.Dump;
-using UPSight.Cli.Watch;
 using UPSight.Core.Abstractions;
 using UPSight.Transport.Mock;
 
@@ -46,7 +45,7 @@ public sealed class DumpRunnerTests
     [Fact]
     public async Task Records_the_error_in_the_simulated_power_cut()
     {
-        await using var ups = new RecordingTransport(PowerCutScenario.Create());
+        await using var ups = new RecordingTransport(MockScenarios.PowerCut());
 
         await DumpRunner.RunAsync(ups, count: 10, Fast, TestContext.Current.CancellationToken);
 

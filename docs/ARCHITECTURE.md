@@ -51,6 +51,9 @@ public interface IUpsTransport : IAsyncDisposable
 ```
 
 - `UpsQuery` is a closed enum. There is no raw-index API (see [SAFETY.md](SAFETY.md)).
+- `IUpsSource.OpenFirst()` finds and opens a UPS and says why when it cannot (no exception):
+  `WindowsHidUpsSource` for the real one, `MockUpsSource` for the simulated power cut in
+  `MockScenarios.PowerCut()`. The CLI and the app pick one for `--mock`; the caller owns the transport.
 - The Windows HID implementation opens the device with zero access rights and calls
   `HidD_GetIndexedString`. It must serialize calls (one at a time) and apply a timeout.
 - A `MockTransport` (`UPSight.Transport.Mock`) that answers from scripted replies is used by tests and
