@@ -2,8 +2,8 @@
 
 Open-source (GPL-3.0-or-later) desktop monitor for budget USB UPS units with the generic `0001:0000`
 `MEC0003` chip. Stack: .NET 11 + Avalonia, Windows first. Progress is tracked in `docs/ROADMAP.md`
-(M0 and M1 done except GitHub: parsers, Windows HID transport, `MockTransport`, CLI
-`list`/`probe`/`watch`/`dump` and `watch --replay`, on-battery capture; next is M2, the Avalonia app).
+(M0 and M1 done except the Actions workflow; M2 done: Avalonia app with dashboard, tray, single
+instance and Windows toasts, run with `--mock` so far; next is M3, history and charts).
 
 Read first: `README.md`, `docs/SAFETY.md`, `docs/PROTOCOL.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`.
 
