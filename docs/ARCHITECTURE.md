@@ -63,8 +63,10 @@ public interface IUpsTransport : IAsyncDisposable
 
 ### Monitoring
 
-- Poll loop (default every 2 s), produces `UpsSample` records: timestamp, parsed fields, status flags,
-  raw reply.
+- Poll loop (`UpsMonitor`, default every 2 s): `ReadAllAsync` returns an `IAsyncEnumerable<UpsSample>`,
+  one record per reading, failed ones included: UTC timestamp, parsed status, raw reply, error, state
+  and state change. Consumed with `await foreach` on the UI thread, so no dispatcher is needed. It only
+  sends the Status query. Device rediscovery after unplug/replug comes later (needs a transport factory).
 - State tracker (`UpsStateTracker`): `Unknown`, `OnMains`, `OnBattery`, `LowBattery`, `Fault` (b4 UPS
   failed or b1 shutdown active), and `CommLost` after 3 failed readings in a row. It decides from the
   status flags only, never from the voltages. Each reading returns the change it caused, if any; the
