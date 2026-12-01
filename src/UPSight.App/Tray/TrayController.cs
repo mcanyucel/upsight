@@ -9,7 +9,7 @@ namespace UPSight.App.Tray;
 
 /// <summary>
 /// The tray icon: its picture and tooltip follow the UPS state, a click opens the window, and its
-/// menu has Open and Quit. It also keeps the window's icon in step.
+/// menu has Open, Pause notifications and Quit. It also keeps the window's icon in step.
 /// </summary>
 internal sealed class TrayController : IDisposable
 {
@@ -29,12 +29,18 @@ internal sealed class TrayController : IDisposable
 
         NativeMenuItem openItem = new("Open UPSight");
         openItem.Click += (_, _) => open();
+        NativeMenuItem pauseItem = new("Pause notifications") { ToggleType = MenuItemToggleType.CheckBox };
+        pauseItem.Click += (_, _) =>
+        {
+            _viewModel.NotificationsPaused = !_viewModel.NotificationsPaused;
+            pauseItem.IsChecked = _viewModel.NotificationsPaused;
+        };
         NativeMenuItem quitItem = new("Quit");
         quitItem.Click += (_, _) => quit();
 
         _icon = new TrayIcon
         {
-            Menu = [openItem, new NativeMenuItemSeparator(), quitItem],
+            Menu = [openItem, pauseItem, new NativeMenuItemSeparator(), quitItem],
         };
         _icon.Clicked += (_, _) => open();
         TrayIcon.SetIcons(app, [_icon]);

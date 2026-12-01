@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <!-- Windows-specific for the toasts. With Linux this becomes two targets (see docs/ARCHITECTURE.md). -->
+    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Bindings are checked at build time and need no reflection (trimming, Native AOT). -->
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
@@ -22,6 +24,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\UPSight.Core\UPSight.Core.csproj" />
+    <ProjectReference Include="..\UPSight.Notifications.Windows\UPSight.Notifications.Windows.csproj" />
     <ProjectReference Include="..\UPSight.Transport.Mock\UPSight.Transport.Mock.csproj" />
     <ProjectReference Include="..\UPSight.Transport.WindowsHid\UPSight.Transport.WindowsHid.csproj" />
     <ProjectReference Include="..\UPSight.Storage.Sqlite\UPSight.Storage.Sqlite.csproj" />

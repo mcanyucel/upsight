@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using UPSight.App.Tray;
 using UPSight.App.ViewModels;
+using UPSight.Core.Monitoring;
 
 namespace UPSight.App;
 
@@ -33,7 +34,7 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             bool mock = desktop.Args?.Contains("--mock", StringComparer.OrdinalIgnoreCase) == true;
-            _services = AppServices.Build(mock);
+            _services = AppServices.Build(mock, SaveToastIcon());
 
             // The window is not in the container: Avalonia's XAML loader wants a parameterless constructor.
             var viewModel = _services.GetRequiredService<MainWindowViewModel>();
@@ -54,6 +55,24 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    // Toasts take their header icon from a file. Written on every start, so it follows the app's version.
+    private static string? SaveToastIcon()
+    {
+        try
+        {
+            string folder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "UPSight");
+            Directory.CreateDirectory(folder);
+            string path = Path.Combine(folder, "toast-icon.png");
+            StateIcons.SavePng(UpsState.OnMains, path);
+            return path;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null; // toasts still work, with the default icon
+        }
     }
 
     private void OnWindowClosing(object? sender, WindowClosingEventArgs e)

@@ -6,6 +6,7 @@ using UPSight.App.ViewModels;
 using UPSight.Core.Abstractions;
 using UPSight.Core.Monitoring;
 using UPSight.Core.Protocol;
+using UPSight.Core.Rules;
 using UPSight.Transport.Mock;
 
 namespace UPSight.App.Tests.ViewModels;
@@ -13,19 +14,20 @@ namespace UPSight.App.Tests.ViewModels;
 // No Avalonia here: the view model only needs a UPS source and a clock.
 public sealed class MainWindowViewModelTests
 {
+    private const string OnMains = "(227.0 000.0 227.0 012 49.9 27.1 29.0 00001000\r";
     private const string OnBattery = "(000.0 000.0 220.0 014 00.0 26.3 29.0 10001000\r";
 
     [Fact]
     public void Says_in_the_title_when_the_ups_is_simulated()
     {
-        Assert.Equal("UPSight (simulated UPS)", new MainWindowViewModel(new MockUpsSource(), TimeProvider.System).Title);
-        Assert.Equal("UPSight", new MainWindowViewModel(new NoUpsSource(), TimeProvider.System).Title);
+        Assert.Equal("UPSight (simulated UPS)", new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), TimeProvider.System).Title);
+        Assert.Equal("UPSight", new MainWindowViewModel(new NoUpsSource(), new RecordingNotifier(), TimeProvider.System).Title);
     }
 
     [Fact]
     public async Task Shows_why_there_is_no_ups()
     {
-        var viewModel = new MainWindowViewModel(new NoUpsSource(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new NoUpsSource(), new RecordingNotifier(), TimeProvider.System);
 
         await viewModel.RunAsync(TestContext.Current.CancellationToken);
 
@@ -38,7 +40,7 @@ public sealed class MainWindowViewModelTests
     public async Task Shows_the_first_reading_of_the_simulated_ups_and_stops_when_cancelled()
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture; // flows into the awaits below
-        var viewModel = new MainWindowViewModel(new MockUpsSource(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), TimeProvider.System);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         viewModel.PropertyChanged += (_, e) =>
         {
@@ -71,7 +73,7 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public void Shows_ok_charging_on_mains_below_float_and_ok_on_battery()
     {
-        var viewModel = new MainWindowViewModel(new MockUpsSource(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), TimeProvider.System);
         Assert.True(RatingParser.TryParse("#   .   .  24.00   . \r", out UpsRating? rating));
         viewModel.ApplyRating(rating);
 
@@ -86,7 +88,7 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public void Raises_property_changed_for_the_state_text_too()
     {
-        var viewModel = new MainWindowViewModel(new MockUpsSource(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), TimeProvider.System);
         List<string?> changed = [];
         viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
@@ -101,7 +103,7 @@ public sealed class MainWindowViewModelTests
     public void A_failed_reading_keeps_the_last_values_and_shows_the_error()
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-        var viewModel = new MainWindowViewModel(new MockUpsSource(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), TimeProvider.System);
         viewModel.Apply(Sample(OnBattery, UpsState.OnBattery));
 
         viewModel.Apply(new UpsSample(DateTimeOffset.UtcNow, null, null, "timed out", UpsState.CommLost, null));
@@ -116,17 +118,72 @@ public sealed class MainWindowViewModelTests
     public void Formats_numbers_in_the_users_language()
     {
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
-        var viewModel = new MainWindowViewModel(new MockUpsSource(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), TimeProvider.System);
 
         viewModel.Apply(Sample(OnBattery, UpsState.OnBattery));
 
         Assert.Equal("26,3 V", viewModel.Battery);
     }
 
-    private static UpsSample Sample(string reply, UpsState state)
+    private static UpsSample Sample(string reply, UpsState state, UpsStateChange? change = null)
     {
         Assert.True(StatusParser.TryParse(reply, out UpsStatus? status));
-        return new UpsSample(DateTimeOffset.UtcNow, status, reply, null, state, null);
+        return new UpsSample(DateTimeOffset.UtcNow, status, reply, null, state, change);
+    }
+
+    [Fact]
+    public void Notifies_a_power_cut_and_marks_a_simulated_one()
+    {
+        var notifier = new RecordingNotifier();
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), notifier, TimeProvider.System);
+
+        viewModel.Apply(Sample(OnMains, UpsState.OnMains, new UpsStateChange(UpsState.Unknown, UpsState.OnMains)));
+        viewModel.Apply(Sample(OnBattery, UpsState.OnBattery, new UpsStateChange(UpsState.OnMains, UpsState.OnBattery)));
+        viewModel.Apply(Sample(OnBattery, UpsState.OnBattery));
+
+        // Starting on mains is not worth a toast; the power cut is, once.
+        UpsNotification notification = Assert.Single(notifier.Shown);
+        Assert.Equal("Simulated: Power cut", notification.Title);
+    }
+
+    [Fact]
+    public void A_real_ups_gets_the_plain_title()
+    {
+        var notifier = new RecordingNotifier();
+        var viewModel = new MainWindowViewModel(new RealLookingSource(), notifier, TimeProvider.System);
+
+        viewModel.Apply(Sample(OnBattery, UpsState.OnBattery, new UpsStateChange(UpsState.OnMains, UpsState.OnBattery)));
+
+        Assert.Equal("Power cut", Assert.Single(notifier.Shown).Title);
+    }
+
+    [Fact]
+    public void Shows_nothing_while_notifications_are_paused()
+    {
+        var notifier = new RecordingNotifier();
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), notifier, TimeProvider.System)
+        {
+            NotificationsPaused = true,
+        };
+
+        viewModel.Apply(Sample(OnBattery, UpsState.OnBattery, new UpsStateChange(UpsState.OnMains, UpsState.OnBattery)));
+
+        Assert.Empty(notifier.Shown);
+    }
+
+    private sealed class RecordingNotifier : INotifier
+    {
+        public List<UpsNotification> Shown { get; } = [];
+
+        public void Notify(UpsNotification notification) => Shown.Add(notification);
+    }
+
+    // Says it is a real UPS, without opening anything.
+    private sealed class RealLookingSource : IUpsSource
+    {
+        public bool IsSimulated => false;
+
+        public UpsOpenResult OpenFirst() => new(null, 0, "not used");
     }
 
     private sealed class NoUpsSource : IUpsSource

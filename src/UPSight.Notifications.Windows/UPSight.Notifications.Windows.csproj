@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- The Windows SDK projection gives access to the WinRT toast API (Windows 10 2004 and later). -->
+    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\UPSight.Core\UPSight.Core.csproj" />
+  </ItemGroup>
+
+</Project>

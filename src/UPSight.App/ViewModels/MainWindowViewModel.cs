@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using UPSight.Core.Abstractions;
 using UPSight.Core.Monitoring;
 using UPSight.Core.Protocol;
+using UPSight.Core.Rules;
 
 namespace UPSight.App.ViewModels;
 
@@ -14,14 +15,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private const string NoValue = "-";
 
     private readonly IUpsSource _source;
+    private readonly INotifier _notifier;
     private readonly TimeProvider _time;
     private double? _nominalBatteryVoltage; // from the F reply, for the battery level
 
-    public MainWindowViewModel(IUpsSource source, TimeProvider time)
+    public MainWindowViewModel(IUpsSource source, INotifier notifier, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(notifier);
         ArgumentNullException.ThrowIfNull(time);
         _source = source;
+        _notifier = notifier;
         _time = time;
         Title = source.IsSimulated ? "UPSight (simulated UPS)" : "UPSight";
     }
@@ -42,6 +46,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         UpsState.CommLost => "UPS not answering",
         _ => State.ToString(),
     };
+
+    /// <summary>When true, state changes show no notification. Not saved yet: on again after a restart.</summary>
+    [ObservableProperty]
+    public partial bool NotificationsPaused { get; set; }
 
     /// <summary>When the current state began, in local time, such as "since 14:03:27".</summary>
     [ObservableProperty]
@@ -153,9 +161,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         State = sample.State;
         Message = sample.Error;
-        if (sample.Change is not null)
+        if (sample.Change is { } change)
         {
             StateSince = $"since {LocalTime(sample.At)}";
+            Notify(change);
         }
 
         if (sample.Raw is { } raw)
@@ -178,6 +187,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(BatteryLevelText)); // it also depends on State
         Flags = $"{Convert.ToString((byte)status.Flags, 2).PadLeft(8, '0')}  ({status.Flags})";
         Updated = LocalTime(sample.At);
+    }
+
+    private void Notify(UpsStateChange change)
+    {
+        if (NotificationsPaused || NotificationRules.For(change) is not { } notification)
+        {
+            return;
+        }
+
+        // A simulated power cut must never be mistaken for a real one.
+        _notifier.Notify(_source.IsSimulated ? notification with { Title = $"Simulated: {notification.Title}" } : notification);
     }
 
     // Firmware and nominal battery voltage, read once. Optional: a UPS that does not answer here

@@ -36,7 +36,8 @@
       tab (state badge, value tiles, battery Full / OK / Low from `BatteryGauge`) and a Details tab.
       Not yet run on the real UPS
 - [x] Tray icon with state, hide-to-tray on close, single instance
-- [ ] Toast notifications for state changes
+- [x] Toast notifications for state changes (Windows toasts; "Pause notifications" in the tray menu,
+      not saved across restarts until the M4 settings)
 
 ## M3: History and charts
 
@@ -58,6 +59,8 @@
 ## M5: Release
 
 - [ ] Self-contained single-file build (try Native AOT)
+- [ ] Uninstall cleanup: the toast app ID key `HKCU\Software\Classes\AppUserModelId\UPSight` and
+      `%LOCALAPPDATA%\UPSight\` (and the `Run` key once "start with Windows" exists)
 - [ ] README screenshots, GitHub release, then an installer, then winget
 
 ## Later

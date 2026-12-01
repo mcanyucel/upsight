@@ -78,8 +78,18 @@ public interface IUpsTransport : IAsyncDisposable
 
 ### Rules
 
-- Notification rules: power lost, power restored, battery low, UPS fault, communication lost or
-  restored.
+- Notification rules (`NotificationRules.For(change)`): power cut, battery low, power restored, UPS
+  fault and fault cleared, UPS not answering and answering again. Quiet when the app starts on mains
+  and when a low battery flag flickers off.
+- Notifications go through `INotifier` (Core). `WindowsToastNotifier` (project
+  `UPSight.Notifications.Windows`, `net11.0-windows10.0.19041.0`) shows WinRT toasts with no extra
+  package. As an app without an installer it registers its app ID under
+  `HKCU\Software\Classes\AppUserModelId\UPSight` (name and icon; the icon is a PNG written to
+  `%LOCALAPPDATA%\UPSight\toast-icon.png` on each start). All toasts share one tag, so the newest
+  replaces the last. Failures are swallowed. With `--mock` the titles start with "Simulated:".
+  Because of this project the app targets `net11.0-windows10.0.19041.0`; for Linux it will
+  multi-target and reference the toast project only for Windows. Core, transports and CLI stay
+  `net11.0`.
 - Shutdown rule: on battery for N minutes, OR battery low for K consecutive samples, then a countdown
   (default 60 s) that can be cancelled, then `IShutdownService.ShutdownAsync()`. Dry-run mode.
 - Rules are pure functions over (state, samples, settings, clock) so they can be unit tested.

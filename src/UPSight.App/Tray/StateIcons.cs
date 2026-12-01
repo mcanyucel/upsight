@@ -24,13 +24,22 @@ internal static class StateIcons
     {
         if (!Cache.TryGetValue(state, out WindowIcon? icon))
         {
-            var brush = (IBrush)UpsStateBrushConverter.Instance.Convert(state, typeof(IBrush), null, System.Globalization.CultureInfo.InvariantCulture)!;
-            icon = new WindowIcon(Draw(brush));
+            icon = new WindowIcon(Draw(Brush(state)));
             Cache[state] = icon;
         }
 
         return icon;
     }
+
+    /// <summary>Saves the icon for a state as a PNG file, for places that need a file (toasts).</summary>
+    public static void SavePng(UpsState state, string path)
+    {
+        using RenderTargetBitmap bitmap = Draw(Brush(state));
+        bitmap.Save(path, PngBitmapEncoderOptions.Default);
+    }
+
+    private static IBrush Brush(UpsState state) =>
+        (IBrush)UpsStateBrushConverter.Instance.Convert(state, typeof(IBrush), null, System.Globalization.CultureInfo.InvariantCulture)!;
 
     private static RenderTargetBitmap Draw(IBrush background)
     {
