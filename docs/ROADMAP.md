@@ -20,14 +20,14 @@
 - [x] `UPSight.Cli`: `list` (devices), `probe` (one Status/Info/Rating), `watch` (live table),
       `dump` (diagnostics bundle for bug reports). `list` and `probe` are done and verified on the
       reference UPS. `watch` is done (one line per reading, colour by state, notes on flag changes,
-      `--interval`, `--no-color`, `--mock` plays a simulated power cut); it has only run with
-      `--mock` so far. `dump` is done (JSON on standard output: info, rating and N status replies,
-      raw, with timing; `--count`, `--interval`, `--mock`); it has only run with `--mock` so far.
-      `watch --replay dump.json` plays a dump at its recorded pace and stops at its end.
-      The CLI uses `System.CommandLine`
-- [ ] Verify on the reference UPS: run `upsight watch > unplug.log` (or a long `dump`), pull the
-      mains plug briefly and confirm that bit b7 flips and the battery voltage drops. Add the
-      captured on-battery replies to PROTOCOL.md and replace the made-up ones in `PowerCutScenario`
+      `--interval`, `--no-color`, `--mock` plays a simulated power cut). `dump` is done (JSON on
+      standard output: info, rating and N status replies, raw, with timing; `--count`, `--interval`,
+      `--mock`). `watch --replay dump.json` plays a dump at its recorded pace and stops at its end.
+      `dump` and `watch --replay` are verified on the reference UPS. The CLI uses `System.CommandLine`
+- [x] Verify on the reference UPS: captured 2026-11-30 with `upsight dump -n 120 -i 1` while the
+      mains plug was pulled for about 48 s (`tests/recordings/reference-unplug-2026-11-30.json`).
+      Bit b7 flips and the battery fell from 27.1 V to about 25.0 V. The on-battery replies are in
+      PROTOCOL.md, `PowerCutScenario` uses the real ones, and a replay test checks the capture
 
 ## M2: App basics
 
@@ -47,7 +47,9 @@
 - [ ] Settings UI, start with Windows
 - [ ] Polling schedule: the interval on mains, optional night hours, always fast on battery, low
       battery, fault or after an error (a slow night rate must not delay noticing a power cut). The
-      choice of the next interval lives in `UPSight.Core` so it is unit-tested; maybe `watch --adaptive`
+      chip refreshes its reply only every 3 to 4 s, so a fast rate of about 2 s is enough; faster
+      gains nothing. The choice of the next interval lives in `UPSight.Core` so it is unit-tested;
+      maybe `watch --adaptive`
 - [ ] End-to-end test on the reference UPS (save work first)
 
 ## M5: Release
@@ -65,11 +67,18 @@
 
 ## Open questions
 
-- Is the reply to index 3 cached by the chip or fresh on every read? Check by reading quickly in a loop
-  while unplugging mains.
 - How does the chip behave when Windows sleeps and resumes, and on USB unplug/replug?
-- Does reading `Q1` too often (under 1 s) upset the chip?
-- What does `Q1` report during on-battery operation and near battery low on the reference unit?
-  Capture real samples for tests.
+- What does `Q1` report near battery low (b6) and with AVR active (b5) on the reference unit? Capture
+  real samples for tests; `PowerCutScenario` still makes these up.
 - Exact NUT `krauler` index table: verify against NUT source (`drivers/nutdrv_qx.c` /
   `drivers/blazer_usb.c`) before documenting any non-query index as known.
+
+### Answered
+
+- Is the reply to index 3 cached by the chip? Yes: the values change only every 3 to 4 s, however
+  often they are read (2026-11-30, see [PROTOCOL.md](PROTOCOL.md#on-battery-reference-unit)).
+- Does reading `Q1` too often upset the chip? One read per second for 120 s: no errors, replies in
+  1 to 2 ms. Faster than every 2 s gains nothing because of the cache (2026-11-30).
+- What does `Q1` report on battery? Captured 2026-11-30: b7 set, input and frequency zero, output a
+  fixed 220.0 (see [PROTOCOL.md](PROTOCOL.md#on-battery-reference-unit) and
+  `tests/recordings/reference-unplug-2026-11-30.json`).
