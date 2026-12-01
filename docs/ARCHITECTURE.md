@@ -97,7 +97,13 @@ public interface IUpsTransport : IAsyncDisposable
 - `--mock` (also in release builds) uses `MockUpsSource`; the title then says "simulated UPS". Rider
   has a "UPSight.App (mock)" launch profile.
 
-- Dashboard: big live values, status badge, load in % and in W (rating entered by the user).
+- Two tabs on one view model. Dashboard: a state badge coloured by state (green on mains, amber on
+  battery, red for low battery, fault or not answering) and value tiles. Details: device, firmware,
+  nominal battery, the raw last reply and flags; the charts go here in M3. Load in W needs the
+  rating entered by the user (M4 settings).
+- Battery: no percentage (Q1 has only a voltage). `BatteryGauge` (Core) gives Full / OK / Low per
+  lead-acid cell: the UPS's own b6 flag first, then thresholds (full 26.8 V on mains or 25.6 V on
+  battery, low below 23.0 V, for a 24 V pack). On mains "OK" is shown as "OK, charging".
 - Charts: voltage in/out, load, battery voltage, temperature. Time ranges 10 min, 1 h, 24 h, 7 d.
 - Tray: icon shows the state (online / on battery / low / comm lost). Closing the window hides it to
   the tray. Menu: Open, Pause notifications, Quit.

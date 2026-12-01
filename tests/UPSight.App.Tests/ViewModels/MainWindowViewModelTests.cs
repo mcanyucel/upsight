@@ -57,7 +57,30 @@ public sealed class MainWindowViewModelTests
         Assert.Equal("12 %", viewModel.Load);
         Assert.Equal("49.9 Hz", viewModel.Frequency);
         Assert.Equal("27.1 V", viewModel.Battery);
+        Assert.Equal("Full", viewModel.BatteryLevelText);
         Assert.Equal("Mock UPS", viewModel.Device);
+
+        // Read once before the status loop, from the I and F replies.
+        Assert.Equal("V3.8", viewModel.Firmware);
+        Assert.Equal("24.0 V", viewModel.NominalBattery);
+        Assert.Equal("(227.0 000.0 227.0 012 49.9 27.1 29.0 00001000\\r", viewModel.RawReply);
+        Assert.Equal("00001000  (StandbyType)", viewModel.Flags);
+        Assert.StartsWith("since ", viewModel.StateSince, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Shows_ok_charging_on_mains_below_float_and_ok_on_battery()
+    {
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), TimeProvider.System);
+        Assert.True(RatingParser.TryParse("#   .   .  24.00   . \r", out UpsRating? rating));
+        viewModel.ApplyRating(rating);
+
+        // Reading 75 of the capture: mains back, battery at 25.4 V and recharging.
+        viewModel.Apply(Sample("(000.0 000.0 220.0 026 50.0 25.4 29.0 00001000\r", UpsState.OnMains));
+        Assert.Equal("OK, charging", viewModel.BatteryLevelText);
+
+        viewModel.Apply(Sample("(000.0 000.0 220.0 027 00.0 25.0 29.0 10001000\r", UpsState.OnBattery));
+        Assert.Equal("OK", viewModel.BatteryLevelText);
     }
 
     [Fact]

@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:UPSight.App.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="440"
+             x:Class="UPSight.App.Views.DetailsView"
+             x:DataType="vm:MainWindowViewModel">
+
+    <StackPanel Margin="18" Spacing="16">
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+            <Grid.Styles>
+                <Style Selector="TextBlock, SelectableTextBlock">
+                    <Setter Property="Margin" Value="0,3,16,3" />
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                </Style>
+            </Grid.Styles>
+
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Device" Opacity="0.7" />
+            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Device}" />
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Path" Opacity="0.7" />
+            <SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DevicePath}" FontSize="12" />
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Firmware" Opacity="0.7" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Firmware}" />
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="Nominal battery" Opacity="0.7" />
+            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding NominalBattery}" />
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="Last reply" Opacity="0.7" />
+            <SelectableTextBlock Grid.Row="4" Grid.Column="1" Text="{Binding RawReply}" FontFamily="Consolas,monospace" />
+            <TextBlock Grid.Row="5" Grid.Column="0" Text="Flags" Opacity="0.7" />
+            <SelectableTextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Flags}" FontFamily="Consolas,monospace" />
+        </Grid>
+
+        <Border Background="#18808080" CornerRadius="8" Padding="16" MinHeight="120">
+            <TextBlock Text="Charts of the history come in M3." Opacity="0.7"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+    </StackPanel>
+</UserControl>

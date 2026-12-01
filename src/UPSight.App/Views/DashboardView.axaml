@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:UPSight.App.ViewModels"
+             xmlns:views="using:UPSight.App.Views"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="440"
+             x:Class="UPSight.App.Views.DashboardView"
+             x:DataType="vm:MainWindowViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.tile">
+            <Setter Property="Background" Value="#18808080" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,12" />
+            <Setter Property="Margin" Value="6" />
+        </Style>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Opacity" Value="0.7" />
+        </Style>
+        <Style Selector="TextBlock.value">
+            <Setter Property="FontSize" Value="26" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <!-- A clock time is wider than a value ("5:14:49 PM" in 12-hour locales). -->
+        <Style Selector="TextBlock.value.time">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+        <Style Selector="TextBlock.note">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Opacity" Value="0.8" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Margin="12" Spacing="6">
+        <Border Margin="6" CornerRadius="10" Padding="20,16"
+                Background="{Binding State, Converter={x:Static views:UpsStateBrushConverter.Instance}}">
+            <StackPanel>
+                <TextBlock Text="{Binding StateText}" FontSize="30" FontWeight="Bold" Foreground="White" />
+                <TextBlock Text="{Binding StateSince}" Foreground="White" Opacity="0.85" />
+            </StackPanel>
+        </Border>
+
+        <TextBlock Margin="8,0" Text="{Binding Message}" TextWrapping="Wrap" Foreground="OrangeRed"
+                   IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <UniformGrid Columns="3">
+            <Border Classes="tile">
+                <StackPanel>
+                    <TextBlock Classes="label" Text="Input" />
+                    <TextBlock Classes="value" Text="{Binding Input}" />
+                    <TextBlock Classes="note" Text="{Binding Frequency}" />
+                </StackPanel>
+            </Border>
+            <Border Classes="tile">
+                <StackPanel>
+                    <TextBlock Classes="label" Text="Output" />
+                    <TextBlock Classes="value" Text="{Binding Output}" />
+                </StackPanel>
+            </Border>
+            <Border Classes="tile">
+                <StackPanel>
+                    <TextBlock Classes="label" Text="Load" />
+                    <TextBlock Classes="value" Text="{Binding Load}" />
+                </StackPanel>
+            </Border>
+            <Border Classes="tile">
+                <StackPanel>
+                    <TextBlock Classes="label" Text="Battery" />
+                    <TextBlock Classes="value" Text="{Binding Battery}" />
+                    <TextBlock Classes="note" Text="{Binding BatteryLevelText}" />
+                </StackPanel>
+            </Border>
+            <Border Classes="tile">
+                <StackPanel>
+                    <TextBlock Classes="label" Text="Temperature" />
+                    <TextBlock Classes="value" Text="{Binding Temperature}" />
+                </StackPanel>
+            </Border>
+            <Border Classes="tile">
+                <StackPanel>
+                    <TextBlock Classes="label" Text="Updated" />
+                    <TextBlock Classes="value time" Text="{Binding Updated}" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+    </StackPanel>
+</UserControl>

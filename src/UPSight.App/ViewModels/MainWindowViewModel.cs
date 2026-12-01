@@ -8,13 +8,14 @@ using UPSight.Core.Protocol;
 
 namespace UPSight.App.ViewModels;
 
-/// <summary>The main window: the UPS state and its latest values, as text for now.</summary>
+/// <summary>The main window: the UPS state and its latest values, for the dashboard and details tabs.</summary>
 public sealed partial class MainWindowViewModel : ObservableObject
 {
     private const string NoValue = "-";
 
     private readonly IUpsSource _source;
     private readonly TimeProvider _time;
+    private double? _nominalBatteryVoltage; // from the F reply, for the battery level
 
     public MainWindowViewModel(IUpsSource source, TimeProvider time)
     {
@@ -42,13 +43,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _ => State.ToString(),
     };
 
+    /// <summary>When the current state began, in local time, such as "since 14:03:27".</summary>
+    [ObservableProperty]
+    public partial string StateSince { get; private set; } = string.Empty;
+
     /// <summary>Why there is no UPS, or the last reading's error. Null when all is well.</summary>
     [ObservableProperty]
     public partial string? Message { get; private set; }
-
-    /// <summary>The device name, or its path if it has none.</summary>
-    [ObservableProperty]
-    public partial string Device { get; private set; } = NoValue;
 
     [ObservableProperty]
     public partial string Input { get; private set; } = NoValue;
@@ -66,11 +67,46 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public partial string Battery { get; private set; } = NoValue;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BatteryLevelText))]
+    public partial BatteryLevel BatteryLevel { get; private set; } = BatteryLevel.Unknown;
+
+    /// <summary>Full, OK or Low. On mains "OK" means the battery is recharging.</summary>
+    public string BatteryLevelText => BatteryLevel switch
+    {
+        BatteryLevel.Full => "Full",
+        BatteryLevel.Ok when State == UpsState.OnMains => "OK, charging",
+        BatteryLevel.Ok => "OK",
+        BatteryLevel.Low => "Low",
+        _ => NoValue,
+    };
+
+    [ObservableProperty]
     public partial string Temperature { get; private set; } = NoValue;
 
     /// <summary>The local time of the last good reading.</summary>
     [ObservableProperty]
     public partial string Updated { get; private set; } = NoValue;
+
+    /// <summary>The device name, or its path if it has none.</summary>
+    [ObservableProperty]
+    public partial string Device { get; private set; } = NoValue;
+
+    [ObservableProperty]
+    public partial string DevicePath { get; private set; } = NoValue;
+
+    [ObservableProperty]
+    public partial string Firmware { get; private set; } = NoValue;
+
+    [ObservableProperty]
+    public partial string NominalBattery { get; private set; } = NoValue;
+
+    /// <summary>The last reply as received, with the carriage return shown as \r.</summary>
+    [ObservableProperty]
+    public partial string RawReply { get; private set; } = NoValue;
+
+    /// <summary>The last status flags, as bits (b7 first) and by name.</summary>
+    [ObservableProperty]
+    public partial string Flags { get; private set; } = NoValue;
 
     /// <summary>
     /// Opens the UPS and follows it until <paramref name="cancellationToken"/> is cancelled. Never
@@ -90,6 +126,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             await using (ups)
             {
                 Device = ups.Device.Product ?? ups.Device.Path;
+                DevicePath = ups.Device.Path;
+                await ReadDetailsAsync(ups, cancellationToken);
 
                 // Made here, not by the container: it needs the transport, which exists only now.
                 UpsMonitor monitor = new(ups, time: _time);
@@ -115,6 +153,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         State = sample.State;
         Message = sample.Error;
+        if (sample.Change is not null)
+        {
+            StateSince = $"since {LocalTime(sample.At)}";
+        }
+
+        if (sample.Raw is { } raw)
+        {
+            RawReply = raw.Replace("\r", "\\r", StringComparison.Ordinal);
+        }
+
         if (sample.Status is not { } status)
         {
             return;
@@ -126,8 +174,47 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Frequency = Number(status.InputFrequency, "0.0", "Hz");
         Battery = Number(status.BatteryVoltage, "0.0", "V");
         Temperature = Number(status.Temperature, "0.0", "°C");
-        Updated = sample.At.ToLocalTime().ToString("T", CultureInfo.CurrentCulture);
+        BatteryLevel = BatteryGauge.Estimate(status, _nominalBatteryVoltage);
+        OnPropertyChanged(nameof(BatteryLevelText)); // it also depends on State
+        Flags = $"{Convert.ToString((byte)status.Flags, 2).PadLeft(8, '0')}  ({status.Flags})";
+        Updated = LocalTime(sample.At);
     }
+
+    // Firmware and nominal battery voltage, read once. Optional: a UPS that does not answer here
+    // is reported by the status loop right after.
+    private async Task ReadDetailsAsync(IUpsTransport ups, CancellationToken cancellationToken)
+    {
+        if (InfoParser.TryParse(await TryQueryAsync(ups, UpsQuery.Info, cancellationToken), out UpsInfo? info))
+        {
+            Firmware = info.FirmwareVersion ?? NoValue;
+        }
+
+        if (RatingParser.TryParse(await TryQueryAsync(ups, UpsQuery.Rating, cancellationToken), out UpsRating? rating))
+        {
+            ApplyRating(rating);
+        }
+    }
+
+    // The nominal battery voltage turns the battery voltage into a level.
+    internal void ApplyRating(UpsRating rating)
+    {
+        _nominalBatteryVoltage = rating.NominalBatteryVoltage;
+        NominalBattery = Number(rating.NominalBatteryVoltage, "0.0", "V");
+    }
+
+    private static async Task<string?> TryQueryAsync(IUpsTransport ups, UpsQuery query, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ups.QueryAsync(query, cancellationToken);
+        }
+        catch (UpsTransportException)
+        {
+            return null;
+        }
+    }
+
+    private static string LocalTime(DateTimeOffset at) => at.ToLocalTime().ToString("T", CultureInfo.CurrentCulture);
 
     // The UI follows the user's language (a decimal comma in Turkish), unlike the CLI's logs.
     private static string Number(double? value, string format, string unit) =>
