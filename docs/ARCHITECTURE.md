@@ -86,6 +86,17 @@ public interface IUpsTransport : IAsyncDisposable
 
 ### App (Avalonia)
 
+- MVVM with CommunityToolkit.Mvvm (`[ObservableProperty]` partial properties), compiled bindings
+  (`x:DataType`, `AvaloniaUseCompiledBindingsByDefault`) for trimming and Native AOT.
+- Composition root: `App.OnFrameworkInitializationCompleted`. `AppServices.Build(mock)` registers the
+  services with Microsoft.Extensions.DependencyInjection (`ValidateOnBuild`). Only `App` resolves from
+  the container; everything else takes its dependencies through its constructor (no `Ioc.Default`).
+  The window is created with `new` (Avalonia's XAML loader wants a parameterless constructor).
+- The transport is not in the container: `MainWindowViewModel.RunAsync` opens it through `IUpsSource`,
+  runs a `UpsMonitor` on it with `await foreach` on the UI thread, and disposes it.
+- `--mock` (also in release builds) uses `MockUpsSource`; the title then says "simulated UPS". Rider
+  has a "UPSight.App (mock)" launch profile.
+
 - Dashboard: big live values, status badge, load in % and in W (rating entered by the user).
 - Charts: voltage in/out, load, battery voltage, temperature. Time ranges 10 min, 1 h, 24 h, 7 d.
 - Tray: icon shows the state (online / on battery / low / comm lost). Closing the window hides it to

@@ -8,6 +8,7 @@
     <Project Path="src/UPSight.Transport.WindowsHid/UPSight.Transport.WindowsHid.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/UPSight.App.Tests/UPSight.App.Tests.csproj" />
     <Project Path="tests/UPSight.Cli.Tests/UPSight.Cli.Tests.csproj" />
     <Project Path="tests/UPSight.Core.Tests/UPSight.Core.Tests.csproj" />
   </Folder>

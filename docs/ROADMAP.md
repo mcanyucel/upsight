@@ -31,7 +31,9 @@
 
 ## M2: App basics
 
-- [ ] Avalonia app shell, dashboard with live values and status
+- [ ] Avalonia app shell, dashboard with live values and status. Done so far: `UpsStateTracker` and
+      `UpsMonitor` in Core, `IUpsSource`, the app shell (CommunityToolkit.Mvvm, DI composition root,
+      `--mock`) with a plain text window. Next: the dashboard design and a battery % estimate
 - [ ] Tray icon with state, hide-to-tray on close, single instance
 - [ ] Toast notifications for state changes
 

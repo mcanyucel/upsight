@@ -2,8 +2,43 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        xmlns:vm="using:UPSight.App.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="360"
         x:Class="UPSight.App.MainWindow"
-        Title="UPSight.App">
-    Welcome to Avalonia!
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding Title}"
+        Width="420" Height="360">
+
+    <!-- Deliberately plain: this proves the wiring. The dashboard design comes in its own step. -->
+    <StackPanel Margin="24" Spacing="12">
+        <TextBlock Text="{Binding StateText}" FontSize="28" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="OrangeRed"
+                   IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+              Margin="0,8,0,0">
+            <Grid.Styles>
+                <Style Selector="TextBlock">
+                    <Setter Property="Margin" Value="0,2,16,2" />
+                </Style>
+            </Grid.Styles>
+
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Input" />
+            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Input}" />
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Output" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Output}" />
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Load" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Load}" />
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="Frequency" />
+            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Frequency}" />
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="Battery" />
+            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Battery}" />
+            <TextBlock Grid.Row="5" Grid.Column="0" Text="Temperature" />
+            <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Temperature}" />
+            <TextBlock Grid.Row="6" Grid.Column="0" Text="Updated" />
+            <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding Updated}" />
+            <TextBlock Grid.Row="7" Grid.Column="0" Text="Device" />
+            <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding Device}" TextTrimming="CharacterEllipsis" />
+        </Grid>
+    </StackPanel>
 </Window>

@@ -3,6 +3,8 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Bindings are checked at build time and need no reflection (trimming, Native AOT). -->
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
 
   <ItemGroup>
@@ -14,12 +16,19 @@
       <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\UPSight.Core\UPSight.Core.csproj" />
+    <ProjectReference Include="..\UPSight.Transport.Mock\UPSight.Transport.Mock.csproj" />
     <ProjectReference Include="..\UPSight.Transport.WindowsHid\UPSight.Transport.WindowsHid.csproj" />
     <ProjectReference Include="..\UPSight.Storage.Sqlite\UPSight.Storage.Sqlite.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="UPSight.App.Tests" />
   </ItemGroup>
 
 </Project>

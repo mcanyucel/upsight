@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "UPSight.App": {
+      "commandName": "Project"
+    },
+    "UPSight.App (mock)": {
+      "commandName": "Project",
+      "commandLineArgs": "--mock"
+    }
+  }
+}
