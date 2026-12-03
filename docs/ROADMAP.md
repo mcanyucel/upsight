@@ -34,7 +34,7 @@
 - [x] Avalonia app shell, dashboard with live values and status: `UpsStateTracker` and `UpsMonitor`
       in Core, `IUpsSource`, CommunityToolkit.Mvvm with a DI composition root, `--mock`, a Dashboard
       tab (state badge, value tiles, battery Full / OK / Low from `BatteryGauge`) and a Details tab.
-      Not yet run on the real UPS
+      Checked on the reference UPS 2026-12-03 (probe, then the app for a minute on mains)
 - [x] Tray icon with state, hide-to-tray on close, single instance
 - [x] Toast notifications for state changes (Windows toasts; "Pause notifications" in the tray menu,
       not saved across restarts until the M4 settings)
@@ -42,7 +42,7 @@
 ## M3: History and charts
 
 - [ ] SQLite storage with retention
-- [ ] Charts (pick LiveCharts2 vs ScottPlot here), time-range selector
+- [ ] Charts (ScottPlot 5, chosen 2026-12-03), time-range selector
 - [ ] CSV export
 
 ## M4: Shutdown and settings

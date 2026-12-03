@@ -10,8 +10,8 @@
 | USB on Windows | Windows HID API via P/Invoke (`hid.dll`, `kernel32.dll`) | Works with the in-box `HidUsb` driver, no driver install, no extra library |
 | USB on Linux (later) | `hidapi` (libusb backend) or libusb directly | The hidraw backend cannot read indexed string descriptors |
 | Storage | SQLite (`Microsoft.Data.Sqlite`) | Local, zero setup |
-| Charts | LiveCharts2 or ScottPlot.Avalonia. **To decide in M3** | Both MIT, both GPL-compatible. ScottPlot handles long time series better; LiveCharts2 looks nicer out of the box |
-| License | **GPL-3.0-or-later** | All planned dependencies (Avalonia, LiveCharts2/ScottPlot, Microsoft.Data.Sqlite) are MIT, which is compatible |
+| Charts | ScottPlot 5 (`ScottPlot.Avalonia`), chosen 2026-12-03 | MIT, GPL-compatible; handles long, dense time series (a 2 s poll gives about 43k samples a day) |
+| License | **GPL-3.0-or-later** | All planned dependencies (Avalonia, ScottPlot, Microsoft.Data.Sqlite) are MIT, which is compatible |
 
 ## Solution layout (planned)
 
