@@ -58,8 +58,9 @@
 ## M5: Release
 
 - [ ] Self-contained single-file build (try Native AOT)
-- [ ] Uninstall cleanup: the toast app ID key `HKCU\Software\Classes\AppUserModelId\UPSight` and
-      `%LOCALAPPDATA%\UPSight\` (and the `Run` key once "start with Windows" exists)
+- [ ] Uninstall cleanup: the toast app ID key `HKCU\Software\Classes\AppUserModelId\UPSight`,
+      `%LOCALAPPDATA%\UPSight\`, the settings in `%APPDATA%\UPSight\`, and the `Run` key once "start
+      with Windows" exists
 - [ ] README screenshots, GitHub release, then an installer, then winget
 
 ## Later
