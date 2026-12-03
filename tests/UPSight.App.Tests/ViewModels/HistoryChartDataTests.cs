@@ -10,12 +10,14 @@ public sealed class HistoryChartDataTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 12, 3, 12, 0, 0, TimeSpan.Zero);
 
+    private static readonly TimeSpan Gap = TimeSpan.FromSeconds(25);
+
     [Fact]
     public void Breaks_the_line_where_readings_are_missing()
     {
         HistorySample[] samples = [Reading(0, 228), Reading(2, 229), Reading(60, 230)];
 
-        HistoryChartData data = HistoryChartData.FromSamples(samples, [], T0, T0.AddMinutes(10));
+        HistoryChartData data = HistoryChartData.FromSamples(samples, [], T0, T0.AddMinutes(10), Gap);
 
         Assert.False(data.Summarized);
         Assert.Equal([Time(0), Time(2), Time(31), Time(60)], data.Times);
@@ -24,12 +26,21 @@ public sealed class HistoryChartDataTests
         Assert.Null(data.InputVoltage.Min);
     }
 
+    [Theory]
+    [InlineData(2, 10)] // never less than 10 s
+    [InlineData(10, 25)]
+    [InlineData(60, 150)]
+    public void A_gap_is_two_and_a_half_poll_intervals(int pollSeconds, int gapSeconds)
+    {
+        Assert.Equal(TimeSpan.FromSeconds(gapSeconds), HistoryChartData.SampleGapFor(TimeSpan.FromSeconds(pollSeconds)));
+    }
+
     [Fact]
     public void A_failed_reading_has_no_values()
     {
         HistorySample failed = new(T0.AddSeconds(2), UpsState.CommLost, null, null, null, null, null, null, null, null);
 
-        HistoryChartData data = HistoryChartData.FromSamples([Reading(0, 228), failed], [], T0, T0.AddMinutes(10));
+        HistoryChartData data = HistoryChartData.FromSamples([Reading(0, 228), failed], [], T0, T0.AddMinutes(10), Gap);
 
         Assert.Equal([228, double.NaN], data.InputVoltage.Values);
         Assert.Equal([13, double.NaN], data.LoadPercent.Values);
@@ -63,7 +74,7 @@ public sealed class HistoryChartDataTests
             new(T0.AddSeconds(40), UpsState.OnBattery, UpsState.OnMains),
         ];
 
-        HistoryChartData data = HistoryChartData.FromSamples([], events, T0, T0.AddMinutes(10));
+        HistoryChartData data = HistoryChartData.FromSamples([], events, T0, T0.AddMinutes(10), Gap);
 
         Assert.True(data.IsEmpty);
         Assert.Equal([(Time(10), Time(40))], data.OnBattery);

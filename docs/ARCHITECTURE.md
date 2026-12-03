@@ -70,7 +70,9 @@ public interface IUpsTransport : IAsyncDisposable
 
 ### Monitoring
 
-- Poll loop (`UpsMonitor`, default every 2 s): `ReadAllAsync` returns an `IAsyncEnumerable<UpsSample>`,
+- Poll loop (`UpsMonitor`): a fixed interval (2 s by default, for the CLI and tests), or one chosen
+  after each reading; the app uses `PollSchedule.After` (see Polling schedule below), timed from the
+  start of the reading so it does not drift. `ReadAllAsync` returns an `IAsyncEnumerable<UpsSample>`,
   one record per reading, failed ones included: UTC timestamp, parsed status, raw reply, error, state
   and state change. Consumed with `await foreach` on the UI thread, so no dispatcher is needed. It only
   sends the Status query. Device rediscovery after unplug/replug comes later (needs a transport factory).
@@ -107,7 +109,7 @@ public interface IUpsTransport : IAsyncDisposable
 - Polling schedule (decided 2026-12-03, M4): the set interval on mains (default **10 s**, 2 to
   60 s); every 2 s whenever the UPS is not on mains or a reading failed, so a power cut is seen
   within one mains interval and followed closely after. No night hours. The charts' gap rule scales
-  with the mains interval.
+  with the mains interval (2.5 intervals, at least 10 s). A new interval applies from the next reading.
 
 ### History
 

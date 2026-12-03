@@ -5,6 +5,7 @@ using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using UPSight.Core.History;
 using UPSight.Core.Monitoring;
+using UPSight.Core.Settings;
 
 namespace UPSight.App.ViewModels;
 
@@ -26,6 +27,7 @@ public sealed partial class HistoryViewModel : ObservableObject
 
     private readonly IHistoryStore _store;
     private readonly TimeProvider _time;
+    private readonly Func<TimeSpan> _pollInterval;
     private readonly List<HistorySample> _recent = [];
     private readonly List<HistoryEvent> _recentEvents = [];
     private List<HistorySample> _samples = []; // the shown range, for the ranges drawn from every reading
@@ -34,12 +36,14 @@ public sealed partial class HistoryViewModel : ObservableObject
     private int _loads; // counts the loads started, so a slow one does not overwrite a newer one
     private bool _loading;
 
-    public HistoryViewModel(IHistoryStore store, TimeProvider time)
+    /// <param name="pollInterval">The poll interval on mains, which tells a gap from the time between readings; null for the default.</param>
+    public HistoryViewModel(IHistoryStore store, TimeProvider time, Func<TimeSpan>? pollInterval = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(time);
         _store = store;
         _time = time;
+        _pollInterval = pollInterval ?? (() => AppSettings.Default.PollInterval);
         Ranges = [.. HistoryRanges.All.Select(range => new RangeOption(range, Label(range)))];
         SelectedRange = Ranges.First(option => option.Range == HistoryRange.OneHour);
     }
@@ -124,7 +128,7 @@ public sealed partial class HistoryViewModel : ObservableObject
                 {
                     _events = WithRecent(events, _recentEvents, change => change.At);
                     _samples = WithRecent(samples, _recent, sample => sample.At);
-                    Show(HistoryChartData.FromSamples(_samples, _events, from, to), to);
+                    Show(HistoryChartData.FromSamples(_samples, _events, from, to, SampleGap), to);
                 }
             }
 
@@ -186,9 +190,11 @@ public sealed partial class HistoryViewModel : ObservableObject
 
         if (range is HistoryRange.TenMinutes or HistoryRange.OneHour || slowDue || sample.Change is not null)
         {
-            Show(HistoryChartData.FromSamples(_samples, _events, from, sample.At), sample.At);
+            Show(HistoryChartData.FromSamples(_samples, _events, from, sample.At, SampleGap), sample.At);
         }
     }
+
+    private TimeSpan SampleGap => HistoryChartData.SampleGapFor(_pollInterval());
 
     partial void OnSelectedRangeChanged(RangeOption value) => _ = LoadAsync();
 

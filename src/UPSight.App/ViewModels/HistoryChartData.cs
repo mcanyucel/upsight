@@ -14,9 +14,8 @@ public sealed record ChartSeries(double[] Values, double[]? Min = null, double[]
 /// </summary>
 public sealed class HistoryChartData
 {
-    // Readings come every 2 s, failed ones included, so a longer silence means the app was not
-    // running. Revisit with the polling schedule in M4 (a slow night rate).
-    internal static readonly TimeSpan SampleGap = TimeSpan.FromSeconds(10);
+    // Never less than this between readings before it counts as a gap.
+    private static readonly TimeSpan ShortestSampleGap = TimeSpan.FromSeconds(10);
 
     // One missing minute is already a gap.
     internal static readonly TimeSpan MinuteGap = TimeSpan.FromSeconds(90);
@@ -67,13 +66,21 @@ public sealed class HistoryChartData
     /// <summary>True when there is not a single value to draw.</summary>
     public bool IsEmpty => Times.Length == 0;
 
+    /// <summary>
+    /// The longest time between two readings that is not a gap. Readings come at least once per poll
+    /// interval, failed ones included, so a longer silence means the app was not running.
+    /// </summary>
+    public static TimeSpan SampleGapFor(TimeSpan pollInterval) =>
+        TimeSpan.FromTicks(Math.Max(ShortestSampleGap.Ticks, pollInterval.Ticks * 5 / 2));
+
     /// <summary>From every reading in the range (oldest first).</summary>
+    /// <param name="maxGap">The longest time between readings that is not a gap (see <see cref="SampleGapFor"/>).</param>
     public static HistoryChartData FromSamples(
-        IReadOnlyList<HistorySample> samples, IReadOnlyList<HistoryEvent> events, DateTimeOffset from, DateTimeOffset to)
+        IReadOnlyList<HistorySample> samples, IReadOnlyList<HistoryEvent> events, DateTimeOffset from, DateTimeOffset to, TimeSpan maxGap)
     {
         ArgumentNullException.ThrowIfNull(samples);
         ArgumentNullException.ThrowIfNull(events);
-        int[] gapsBefore = GapsBefore(samples.Count, i => samples[i].At, SampleGap);
+        int[] gapsBefore = GapsBefore(samples.Count, i => samples[i].At, maxGap);
         HistoryChartData data = new(from, to, summarized: false, samples.Count + gapsBefore.Length, HistoryRanges.OnBatteryPeriods(events, from, to));
 
         int row = 0;

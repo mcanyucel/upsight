@@ -121,6 +121,60 @@ public sealed class UpsMonitorTests
         Assert.Equal(UpsState.OnMains, monitor.State);
     }
 
+    [Fact]
+    public async Task Waits_the_interval_chosen_after_each_reading()
+    {
+        await using var ups = new MockTransport()
+            .Reply(UpsQuery.Status, OnMains)
+            .Reply(UpsQuery.Status, OnBattery)
+            .Reply(UpsQuery.Status, OnBattery);
+        var clock = new WaitRecordingClock();
+        List<UpsState> asked = [];
+        var monitor = new UpsMonitor(
+            ups,
+            sample =>
+            {
+                asked.Add(sample.State);
+                return sample.State == UpsState.OnMains ? TimeSpan.FromMilliseconds(300) : TimeSpan.FromMilliseconds(100);
+            },
+            clock);
+
+        await monitor.ReadAllAsync(Ct).Take(3).ToListAsync(Ct);
+
+        Assert.Equal([UpsState.OnMains, UpsState.OnBattery], asked); // not after the last one taken
+        Assert.Equal(2, clock.Waits.Count);
+        Assert.InRange(clock.Waits[0], TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(300)); // less the reading's own time
+        Assert.InRange(clock.Waits[1], TimeSpan.Zero, TimeSpan.FromMilliseconds(100));
+    }
+
+    [Fact]
+    public async Task Reads_at_once_when_the_interval_has_already_passed()
+    {
+        await using MockTransport ups = MockTransport.ReferenceUnit();
+        var clock = new WaitRecordingClock();
+        var monitor = new UpsMonitor(ups, _ => TimeSpan.Zero, clock);
+
+        await monitor.ReadAllAsync(Ct).Take(3).ToListAsync(Ct);
+
+        Assert.Empty(clock.Waits);
+    }
+
+    // Records the waits (Task.Delay makes a one-shot timer), but runs them at once.
+    private sealed class WaitRecordingClock : TimeProvider
+    {
+        public List<TimeSpan> Waits { get; } = [];
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            lock (Waits)
+            {
+                Waits.Add(dueTime);
+            }
+
+            return base.CreateTimer(callback, state, TimeSpan.Zero, period);
+        }
+    }
+
     // A clock that always says the same time. Timers still run on the real clock.
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {

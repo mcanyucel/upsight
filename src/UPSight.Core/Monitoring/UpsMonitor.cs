@@ -7,8 +7,9 @@ using UPSight.Core.Protocol;
 namespace UPSight.Core.Monitoring;
 
 /// <summary>
-/// Reads the UPS status at a fixed interval and turns each reading into a <see cref="UpsSample"/>
-/// with the UPS state. It only ever sends the Status query.
+/// Reads the UPS status at a fixed interval, or one chosen after each reading (see
+/// <see cref="PollSchedule"/>), and turns each reading into a <see cref="UpsSample"/> with the UPS
+/// state. It only ever sends the Status query.
 /// </summary>
 /// <remarks>Run one <see cref="ReadAllAsync"/> at a time. The monitor does not dispose the transport.</remarks>
 public sealed class UpsMonitor
@@ -17,7 +18,7 @@ public sealed class UpsMonitor
     public static readonly TimeSpan DefaultInterval = TimeSpan.FromSeconds(2);
 
     private readonly IUpsTransport _ups;
-    private readonly TimeSpan _interval;
+    private readonly Func<UpsSample, TimeSpan> _intervalAfter;
     private readonly TimeProvider _time;
     private readonly UpsStateTracker _tracker = new();
 
@@ -25,11 +26,22 @@ public sealed class UpsMonitor
     /// <param name="interval">The time between readings, or null for <see cref="DefaultInterval"/>.</param>
     /// <param name="time">The clock for the timer and the timestamps, or null for the system clock.</param>
     public UpsMonitor(IUpsTransport ups, TimeSpan? interval = null, TimeProvider? time = null)
+        : this(ups, Fixed(interval ?? DefaultInterval), time)
+    {
+    }
+
+    /// <param name="ups">The UPS to read. The caller keeps ownership of it.</param>
+    /// <param name="intervalAfter">
+    /// The time from the start of a reading to the next, chosen after each one, such as
+    /// <see cref="PollSchedule.After"/>. Zero or less reads again at once.
+    /// </param>
+    /// <param name="time">The clock for the waits and the timestamps, or null for the system clock.</param>
+    public UpsMonitor(IUpsTransport ups, Func<UpsSample, TimeSpan> intervalAfter, TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(ups);
-        _interval = interval ?? DefaultInterval;
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(_interval, TimeSpan.Zero, nameof(interval));
+        ArgumentNullException.ThrowIfNull(intervalAfter);
         _ups = ups;
+        _intervalAfter = intervalAfter;
         _time = time ?? TimeProvider.System;
     }
 
@@ -44,13 +56,30 @@ public sealed class UpsMonitor
     public async IAsyncEnumerable<UpsSample> ReadAllAsync(
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        // A PeriodicTimer does not drift, and skips ticks that were missed while a query hung.
-        using PeriodicTimer timer = new(_interval, _time);
-        do
+        while (true)
         {
-            yield return await ReadOnceAsync(cancellationToken).ConfigureAwait(false);
+            // Timed from the start of the reading, so the interval does not drift with the time a
+            // query (or the caller) takes. A reading that is already late happens at once.
+            long started = _time.GetTimestamp();
+            UpsSample sample = await ReadOnceAsync(cancellationToken).ConfigureAwait(false);
+            yield return sample;
+
+            TimeSpan wait = _intervalAfter(sample) - _time.GetElapsedTime(started);
+            if (wait > TimeSpan.Zero)
+            {
+                await Task.Delay(wait, _time, cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+            }
         }
-        while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+    }
+
+    private static Func<UpsSample, TimeSpan> Fixed(TimeSpan interval)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(interval, TimeSpan.Zero, nameof(interval));
+        return _ => interval;
     }
 
     // C# does not allow "yield return" inside a try with a catch, so the reading lives here.

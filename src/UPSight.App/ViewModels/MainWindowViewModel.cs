@@ -35,7 +35,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _settings = settings;
         _time = time;
         Title = source.IsSimulated ? "UPSight (simulated UPS)" : "UPSight";
-        History = new HistoryViewModel(history, time);
+        History = new HistoryViewModel(history, time, () => settings.Current.PollInterval);
         NotificationsPaused = !settings.Current.Notifications;
         SettingsProblem = settings.Problem;
     }
@@ -161,7 +161,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 await ReadDetailsAsync(ups, cancellationToken);
 
                 // Made here, not by the container: it needs the transport, which exists only now.
-                UpsMonitor monitor = new(ups, time: _time);
+                // The interval is read after each reading, so a new one in the settings applies at once.
+                UpsMonitor monitor = new(ups, sample => PollSchedule.After(sample, _settings.Current.PollInterval), _time);
                 HistoryRecorder recorder = new(_history, _settings.Current.Retention);
                 try
                 {
