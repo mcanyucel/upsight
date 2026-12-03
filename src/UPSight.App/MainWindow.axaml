@@ -4,16 +4,19 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:UPSight.App.ViewModels"
         xmlns:views="using:UPSight.App.Views"
-        mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="480"
+        mc:Ignorable="d" d:DesignWidth="720" d:DesignHeight="640"
         x:Class="UPSight.App.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Title}"
-        Width="560" Height="480" MinWidth="480" MinHeight="400">
+        Width="720" Height="640" MinWidth="480" MinHeight="400">
 
-    <!-- Both tabs show the same view model: one UPS, one poll loop. -->
+    <!-- The tabs show the same view model: one UPS, one poll loop. History has its own part of it. -->
     <TabControl Margin="4,0">
         <TabItem Header="Dashboard">
             <views:DashboardView />
+        </TabItem>
+        <TabItem Header="History">
+            <views:HistoryView DataContext="{Binding History}" />
         </TabItem>
         <TabItem Header="Details">
             <views:DetailsView />

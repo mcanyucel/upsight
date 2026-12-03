@@ -140,14 +140,27 @@ Decided 2026-12-03.
 - `--mock` (also in release builds) uses `MockUpsSource`; the title then says "simulated UPS". Rider
   has a "UPSight.App (mock)" launch profile.
 
-- Two tabs on one view model. Dashboard: a state badge coloured by state (green on mains, amber on
-  battery, red for low battery, fault or not answering) and value tiles. Details: device, firmware,
-  nominal battery, the raw last reply and flags; the charts go here in M3. Load in W needs the
-  rating entered by the user (M4 settings).
+- Three tabs on one view model. Dashboard: a state badge coloured by state (green on mains, amber on
+  battery, red for low battery, fault or not answering) and value tiles. History: the charts (its
+  own `HistoryViewModel`, made by `MainWindowViewModel`). Details: device, firmware, nominal
+  battery, the raw last reply and flags. Load in W needs the rating entered by the user (M4 settings).
 - Battery: no percentage (Q1 has only a voltage). `BatteryGauge` (Core) gives Full / OK / Low per
   lead-acid cell: the UPS's own b6 flag first, then thresholds (full 26.8 V on mains or 25.6 V on
   battery, low below 23.0 V, for a 24 V pack). On mains "OK" is shown as "OK, charging".
-- Charts: voltage in/out, load, battery voltage, temperature. Time ranges 10 min, 1 h, 24 h, 7 d.
+- Charts (decided 2026-12-03): four stacked ScottPlot charts in one `AvaPlot` (`Multiplot`, shared
+  time axis): voltage in/out, battery voltage, load %, temperature (kept although the reference unit
+  holds 29.0 °C: other units may not). Ranges 10 min, 1 h, 24 h, 7 d (`HistoryRange`, Core); past
+  a day they read the per-minute summaries and draw the average with a light min-max band. Amber
+  bands where the UPS ran on battery (`HistoryRanges.OnBatteryPeriods`; an app restart ends a
+  period left open). A gap in the readings (over 10 s, or a missing minute) becomes NaN in
+  `HistoryChartData`, so the line breaks instead of bridging it. Live readings redraw 10 min and 1 h
+  at once, 24 h and 7 d about once a minute and on a state change; the last minute of live readings
+  is kept aside to fill in what the recorder has not written yet. The charts follow the newest
+  readings until the user zooms or pans; "Reset zoom" follows again.
+- `HistoryView` code-behind is the only ScottPlot code: it draws each `HistoryChartData` snapshot,
+  changing a plot only inside `lock (plot.Sync)` (Avalonia may draw it on the render thread), and
+  styles the charts for the light or dark theme. `Multiplot.CollapseVertically` does not support
+  date axes in 5.1.59, so the upper charts hide their time labels by hand.
 - Tray (`TrayController`): the icon (drawn at run time by `StateIcons` in the badge colour, also used
   as the window icon) and its tooltip follow the state; a click opens the window. Closing the window
   hides it to the tray (only when the user closes it: Windows shutdown or logoff still closes the

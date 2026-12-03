@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:UPSight.App.ViewModels"
+             xmlns:sp="using:ScottPlot.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="560"
+             x:Class="UPSight.App.Views.HistoryView"
+             x:DataType="vm:HistoryViewModel">
+
+    <DockPanel Margin="12,8">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+            <Button DockPanel.Dock="Right" Content="Reset zoom" Click="OnResetZoom" VerticalAlignment="Center"
+                    ToolTip.Tip="Show the whole range again and follow the new readings" />
+            <ListBox ItemsSource="{Binding Ranges}" SelectedItem="{Binding SelectedRange}" Background="Transparent">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="4" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RangeOption">
+                        <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Problem}" TextWrapping="Wrap" Foreground="OrangeRed"
+                   IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <Panel>
+            <sp:AvaPlot x:Name="Chart" />
+            <TextBlock x:Name="EmptyNote" Text="No readings in this range yet." Opacity="0.7"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
+        </Panel>
+    </DockPanel>
+</UserControl>
