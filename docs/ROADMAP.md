@@ -37,7 +37,7 @@
       Checked on the reference UPS 2026-12-03 (probe, then the app for a minute on mains)
 - [x] Tray icon with state, hide-to-tray on close, single instance
 - [x] Toast notifications for state changes (Windows toasts; "Pause notifications" in the tray menu,
-      not saved across restarts until the M4 settings)
+      saved in the settings since M4)
 
 ## M3: History and charts
 
@@ -48,12 +48,11 @@
 ## M4: Shutdown and settings
 
 - [ ] Shutdown rule with countdown, cancel and dry-run
-- [ ] Settings UI, start with Windows
-- [ ] Polling schedule: the interval on mains, optional night hours, always fast on battery, low
-      battery, fault or after an error (a slow night rate must not delay noticing a power cut). The
-      chip refreshes its reply only every 3 to 4 s, so a fast rate of about 2 s is enough; faster
-      gains nothing. The choice of the next interval lives in `UPSight.Core` so it is unit-tested;
-      maybe `watch --adaptive`
+- [ ] Settings UI, start with Windows (the model and settings.json are in: `AppSettings`, `SettingsStore`)
+- [ ] Polling schedule (decided 2026-12-03): the set interval on mains (default 10 s, 2 to 60 s),
+      every 2 s off mains or after a failed reading, so a slow rate never delays following a power
+      cut. No night hours. The choice of the next interval lives in `UPSight.Core` so it is
+      unit-tested; maybe `watch --adaptive`
 - [ ] End-to-end test on the reference UPS (save work first)
 
 ## M5: Release

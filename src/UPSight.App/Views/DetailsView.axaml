@@ -32,5 +32,7 @@
 
         <TextBlock Text="{Binding HistoryProblem}" TextWrapping="Wrap" Foreground="OrangeRed"
                    IsVisible="{Binding HistoryProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock Text="{Binding SettingsProblem}" TextWrapping="Wrap" Foreground="OrangeRed"
+                   IsVisible="{Binding SettingsProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
     </StackPanel>
 </UserControl>

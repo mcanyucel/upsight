@@ -25,6 +25,7 @@ upsight/
       Monitoring/              poll loop, state tracker (OnMains / OnBattery / LowBattery / Fault / CommLost)
       Rules/                   notification and shutdown rules (pure, testable)
       History/                 history records, IHistoryStore, HistoryRecorder (batched writes)
+      Settings/                AppSettings with limits, SettingsJson (settings.json)
       Abstractions/            IUpsTransport, IUpsSource, INotifier, later IShutdownService
     UPSight.Transport.WindowsHid/
                                device discovery (SetupAPI or PnP), HidD_GetIndexedString queries
@@ -93,9 +94,20 @@ public interface IUpsTransport : IAsyncDisposable
   Because of this project the app targets `net11.0-windows10.0.19041.0`; for Linux it will
   multi-target and reference the toast project only for Windows. Core, transports and CLI stay
   `net11.0`.
-- Shutdown rule: on battery for N minutes, OR battery low for K consecutive samples, then a countdown
-  (default 60 s) that can be cancelled, then `IShutdownService.ShutdownAsync()`. Dry-run mode.
+- Shutdown rule (decided 2026-12-03, M4): the countdown starts after **5 min** on battery, or when
+  **5 readings in a row** say the battery is low (the UPS's b6 flag, or `BatteryGauge` Low below
+  23.0 V); both can be set. The countdown (**60 s**) is a window on top of the others, plus a toast,
+  and stops by itself when mains returns. Cancel: the on-battery timer does not start again in the
+  same outage, but low battery can still start **one** more countdown. Then
+  `IShutdownService` shuts down (default) or hibernates; apps are force-closed, since one "Save
+  changes?" dialog with nobody at the desk would block the shutdown until the battery dies. Mode
+  `Off` (default) / `DryRun` (countdown and notification, no shutdown) / `On`. Never on `CommLost`
+  (docs/SAFETY.md), and never a real shutdown with `--mock`, whatever the settings say.
 - Rules are pure functions over (state, samples, settings, clock) so they can be unit tested.
+- Polling schedule (decided 2026-12-03, M4): the set interval on mains (default **10 s**, 2 to
+  60 s); every 2 s whenever the UPS is not on mains or a reading failed, so a power cut is seen
+  within one mains interval and followed closely after. No night hours. The charts' gap rule scales
+  with the mains interval.
 
 ### History
 
@@ -173,8 +185,17 @@ Decided 2026-12-03.
   as the window icon) and its tooltip follow the state; a click opens the window. Closing the window
   hides it to the tray (only when the user closes it: Windows shutdown or logoff still closes the
   app). Menu: Open, Pause notifications, Quit.
-- Settings: poll interval, UPS rating (VA/W), shutdown rule, notification options, start with Windows
-  (HKCU `Run` key), data retention.
+- Settings (decided 2026-12-03, M4): a Settings tab with Save and Revert, so a half-typed number never
+  takes effect. Poll interval, UPS rating (VA/W, for the load in W), the shutdown rule,
+  notifications on/off (the tray's "Pause notifications" is the same setting, so it is remembered),
+  data retention, start with Windows (HKCU `Run` key, off until ticked; started that way, the app
+  goes to the tray without showing the window). `AppSettings` (Core, `Settings/`) holds them with
+  their limits (`SettingLimits`); `SettingsJson` reads and writes `settings.json` field by field,
+  each name with its unit (`pollIntervalSeconds`). Reading never fails: a missing value takes its
+  default silently (an older file), a wrong one takes its default and is reported, so a broken
+  shutdown mode comes out `Off`. `SettingsStore` (App) writes through a temporary file moved over the
+  old one. `--mock` uses `settings-mock.json`. Start with Windows lives in the registry only, not in
+  the file.
 - Single instance (`SingleInstance`): a named mutex per user session (`Local\UPSight`, or
   `Local\UPSight.Mock` with `--mock`); a second copy signals a named event so the first shows its
   window, then exits. Settings stored as JSON in `%APPDATA%\UPSight\`, database in

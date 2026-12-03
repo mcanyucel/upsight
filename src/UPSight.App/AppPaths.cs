@@ -16,4 +16,10 @@ internal static class AppPaths
         Directory.CreateDirectory(folder);
         return folder;
     }
+
+    /// <summary>
+    /// <c>%APPDATA%\UPSight</c>: the settings, which roam with the user's profile. Not created here.
+    /// </summary>
+    public static string RoamingData() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "UPSight");
 }

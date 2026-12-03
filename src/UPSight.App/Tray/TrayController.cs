@@ -29,7 +29,11 @@ internal sealed class TrayController : IDisposable
 
         NativeMenuItem openItem = new("Open UPSight");
         openItem.Click += (_, _) => open();
-        NativeMenuItem pauseItem = new("Pause notifications") { ToggleType = MenuItemToggleType.CheckBox };
+        NativeMenuItem pauseItem = new("Pause notifications")
+        {
+            ToggleType = MenuItemToggleType.CheckBox,
+            IsChecked = _viewModel.NotificationsPaused, // saved in the settings
+        };
         pauseItem.Click += (_, _) =>
         {
             _viewModel.NotificationsPaused = !_viewModel.NotificationsPaused;

@@ -18,21 +18,26 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IUpsSource _source;
     private readonly INotifier _notifier;
     private readonly IHistoryStore _history;
+    private readonly SettingsStore _settings;
     private readonly TimeProvider _time;
     private double? _nominalBatteryVoltage; // from the F reply, for the battery level
 
-    public MainWindowViewModel(IUpsSource source, INotifier notifier, IHistoryStore history, TimeProvider time)
+    public MainWindowViewModel(IUpsSource source, INotifier notifier, IHistoryStore history, SettingsStore settings, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(notifier);
         ArgumentNullException.ThrowIfNull(history);
+        ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(time);
         _source = source;
         _notifier = notifier;
         _history = history;
+        _settings = settings;
         _time = time;
         Title = source.IsSimulated ? "UPSight (simulated UPS)" : "UPSight";
         History = new HistoryViewModel(history, time);
+        NotificationsPaused = !settings.Current.Notifications;
+        SettingsProblem = settings.Problem;
     }
 
     public string Title { get; }
@@ -55,9 +60,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _ => State.ToString(),
     };
 
-    /// <summary>When true, state changes show no notification. Not saved yet: on again after a restart.</summary>
+    /// <summary>When true, state changes show no notification. Saved in the settings.</summary>
     [ObservableProperty]
     public partial bool NotificationsPaused { get; set; }
+
+    /// <summary>What is wrong with the settings file, or why it was not saved. Null when all is well.</summary>
+    [ObservableProperty]
+    public partial string? SettingsProblem { get; private set; }
 
     /// <summary>When the current state began, in local time, such as "since 14:03:27".</summary>
     [ObservableProperty]
@@ -153,7 +162,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
                 // Made here, not by the container: it needs the transport, which exists only now.
                 UpsMonitor monitor = new(ups, time: _time);
-                HistoryRecorder recorder = new(_history);
+                HistoryRecorder recorder = new(_history, _settings.Current.Retention);
                 try
                 {
                     await foreach (UpsSample sample in monitor.ReadAllAsync(cancellationToken))
@@ -213,6 +222,25 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(BatteryLevelText)); // it also depends on State
         Flags = $"{Convert.ToString((byte)status.Flags, 2).PadLeft(8, '0')}  ({status.Flags})";
         Updated = LocalTime(sample.At);
+    }
+
+    partial void OnNotificationsPausedChanged(bool value)
+    {
+        if (value == !_settings.Current.Notifications)
+        {
+            return; // saved so already (or just loaded)
+        }
+
+        try
+        {
+            _settings.Save(_settings.Current with { Notifications = !value });
+            SettingsProblem = null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The pause still holds until the app quits.
+            SettingsProblem = $"Settings not saved: {ex.Message}";
+        }
     }
 
     // A history that cannot be written must never stop the monitoring. The problem stays shown

@@ -45,8 +45,10 @@ internal static class AppServices
             services.AddSingleton<INotifier, NoNotifier>();
         }
 
-        // A simulated power cut must never end up in the real history.
+        // A simulated power cut must never end up in the real history, and settings tried out on
+        // the simulated UPS (a shutdown rule, say) must never reach the real ones.
         services.AddSingleton(_ => OpenHistory(mock ? "history-mock.db" : "history.db"));
+        services.AddSingleton(_ => new SettingsStore(Path.Combine(AppPaths.RoamingData(), mock ? "settings-mock.json" : "settings.json")));
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<MainWindowViewModel>();
