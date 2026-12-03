@@ -105,6 +105,16 @@ public interface IUpsTransport : IAsyncDisposable
   changes?" dialog with nobody at the desk would block the shutdown until the battery dies. Mode
   `Off` (default) / `DryRun` (countdown and notification, no shutdown) / `On`. Never on `CommLost`
   (docs/SAFETY.md), and never a real shutdown with `--mock`, whatever the settings say.
+  `ShutdownRule` (Core, `Rules/`) is the logic, with no clock and no OS: `Observe(sample, settings)`
+  per reading, `Tick(now, settings)` about once a second, `Cancel()`; each returns
+  `CountdownStarted`, `CountdownStopped` (power back, cancelled, UPS lost, turned off) or
+  `ShutdownDue` (with the mode, so a dry run only says so), and the app carries it out. Details: an
+  outage runs from the first reading with b7 (not in a self-test) to the first good reading without
+  it, so mains back for one reading restarts the timer (low battery still covers flapping mains); a
+  failed reading changes nothing, and the end of a countdown waits for a good reading; `CommLost`
+  stops the countdown and the low-battery run but keeps the outage's start; low battery counts only
+  on battery (a low battery on mains is charging). After a shutdown is due (dry run too), nothing
+  more starts in that outage.
 - Rules are pure functions over (state, samples, settings, clock) so they can be unit tested.
 - Polling schedule (decided 2026-12-03, M4): the set interval on mains (default **10 s**, 2 to
   60 s); every 2 s whenever the UPS is not on mains or a reading failed, so a power cut is seen
