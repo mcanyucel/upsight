@@ -32,9 +32,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _history = history;
         _time = time;
         Title = source.IsSimulated ? "UPSight (simulated UPS)" : "UPSight";
+        History = new HistoryViewModel(history, time);
     }
 
     public string Title { get; }
+
+    /// <summary>The History tab.</summary>
+    public HistoryViewModel History { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StateText))]
@@ -130,6 +134,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// </summary>
     public async Task RunAsync(CancellationToken cancellationToken)
     {
+        _ = History.LoadAsync(); // never throws; the history shows even without a UPS
+
         try
         {
             UpsOpenResult opened = _source.OpenFirst();
@@ -153,6 +159,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                     await foreach (UpsSample sample in monitor.ReadAllAsync(cancellationToken))
                     {
                         Apply(sample);
+                        History.Add(sample);
                         // Not cancelled with the loop: a write cut short would drop the queued readings.
                         await SaveHistoryAsync(() => recorder.AddAsync(sample, CancellationToken.None));
                     }
