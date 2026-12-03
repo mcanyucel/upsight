@@ -1,0 +1,25 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:UPSight.App.ViewModels"
+        mc:Ignorable="d"
+        x:Class="UPSight.App.Views.CountdownWindow"
+        x:DataType="vm:ShutdownViewModel"
+        Title="UPSight: shutdown countdown"
+        Topmost="True" ShowActivated="False" ShowInTaskbar="True"
+        CanResize="False" CanMinimize="False" CanMaximize="False"
+        SizeToContent="WidthAndHeight" WindowStartupLocation="CenterScreen">
+
+    <!-- ShowActivated="False": it must not take the keyboard from someone typing, or an Enter
+         meant for another app could press its button. -->
+    <StackPanel Margin="24,20" Spacing="10" MinWidth="400" MaxWidth="520">
+        <TextBlock Text="{Binding Headline}" FontSize="28" FontWeight="Bold" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" />
+        <TextBlock Text="Save your work now." FontWeight="SemiBold" IsVisible="{Binding !IsDryRun}" />
+        <TextBlock Text="{Binding DryRunNote}" Foreground="DarkOrange" FontWeight="SemiBold" TextWrapping="Wrap"
+                   IsVisible="{Binding IsDryRun}" />
+        <Button Content="Cancel shutdown" Click="OnCancel" HorizontalAlignment="Right" Margin="0,8,0,0"
+                ToolTip.Tip="No shutdown for the rest of this outage, unless the battery runs low" />
+    </StackPanel>
+</Window>

@@ -22,12 +22,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly TimeProvider _time;
     private double? _nominalBatteryVoltage; // from the F reply, for the battery level
 
-    public MainWindowViewModel(IUpsSource source, INotifier notifier, IHistoryStore history, SettingsStore settings, TimeProvider time)
+    public MainWindowViewModel(
+        IUpsSource source, INotifier notifier, IHistoryStore history, SettingsStore settings, IShutdownService shutdown, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(notifier);
         ArgumentNullException.ThrowIfNull(history);
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(shutdown);
         ArgumentNullException.ThrowIfNull(time);
         _source = source;
         _notifier = notifier;
@@ -36,6 +38,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _time = time;
         Title = source.IsSimulated ? "UPSight (simulated UPS)" : "UPSight";
         History = new HistoryViewModel(history, time, () => settings.Current.PollInterval);
+        Shutdown = new ShutdownViewModel(shutdown, notifier, settings, time, source.IsSimulated);
         NotificationsPaused = !settings.Current.Notifications;
         SettingsProblem = settings.Problem;
     }
@@ -44,6 +47,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>The History tab.</summary>
     public HistoryViewModel History { get; }
+
+    /// <summary>The shutdown rule and its countdown.</summary>
+    public ShutdownViewModel Shutdown { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StateText))]
@@ -159,6 +165,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 Device = ups.Device.Product ?? ups.Device.Path;
                 DevicePath = ups.Device.Path;
                 await ReadDetailsAsync(ups, cancellationToken);
+                Shutdown.Begin(_nominalBatteryVoltage);
 
                 // Made here, not by the container: it needs the transport, which exists only now.
                 // The interval is read after each reading, so a new one in the settings applies at once.
@@ -169,6 +176,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                     await foreach (UpsSample sample in monitor.ReadAllAsync(cancellationToken))
                     {
                         Apply(sample);
+                        Shutdown.Observe(sample);
                         History.Add(sample);
                         // Not cancelled with the loop: a write cut short would drop the queued readings.
                         await SaveHistoryAsync(() => recorder.AddAsync(sample, CancellationToken.None));

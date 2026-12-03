@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Globalization;
 using UPSight.Core.Abstractions;
 
 namespace UPSight.Transport.Mock;
@@ -49,5 +50,29 @@ public static class MockScenarios
             .Reply(UpsQuery.Status, "(227.0 000.0 227.0 011 49.8 25.7 29.0 00001000\r") // 78
             .Reply(UpsQuery.Status, "(228.0 000.0 228.0 011 50.0 25.8 29.0 00001000\r") // 82
             .Reply(UpsQuery.Status, "(229.0 000.0 228.0 011 50.2 26.6 29.0 00001000\r"); // 119
+    }
+
+    /// <summary>
+    /// A long outage, for trying the shutdown rule (<c>--mock-outage</c> in the app): 20 s on mains,
+    /// then on battery for good. The battery drains for 3 min, then stays low (b6) forever.
+    /// </summary>
+    /// <remarks>Made up in the style of the captured replies. Readings come every 2 s on battery.</remarks>
+    public static MockTransport LongOutage()
+    {
+        MockTransport ups = MockTransport.ReferenceUnit()
+            .Reply(UpsQuery.Status, "(228.0 000.0 228.0 012 50.0 27.1 29.0 00001000\r")
+            .Reply(UpsQuery.Status, "(227.0 000.0 227.0 012 50.0 27.1 29.0 00001000\r");
+
+        // 90 readings (3 min at 2 s) from 26.3 V down to 23.1 V, just above the low threshold.
+        const int Steps = 90;
+        for (int i = 0; i < Steps; i++)
+        {
+            double volts = 26.3 - (3.2 * i / (Steps - 1));
+            ups.Reply(UpsQuery.Status, string.Create(
+                CultureInfo.InvariantCulture, $"(000.0 000.0 220.0 020 00.0 {volts:00.0} 29.0 10001000\r"));
+        }
+
+        // The UPS says the battery is low; the last step repeats from here on.
+        return ups.Reply(UpsQuery.Status, "(000.0 000.0 220.0 021 00.0 22.6 29.0 11001000\r");
     }
 }

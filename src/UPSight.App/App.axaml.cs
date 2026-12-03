@@ -6,6 +6,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using UPSight.App.Shutdown;
 using UPSight.App.Tray;
 using UPSight.App.ViewModels;
 using UPSight.Core.Monitoring;
@@ -18,6 +19,7 @@ public partial class App : Application
     private CancellationTokenSource? _stop;
     private Task? _monitoring;
     private TrayController? _tray;
+    private CountdownController? _countdown;
     private bool _quitting;
 
     /// <summary>Set by Program; null in the designer.</summary>
@@ -34,8 +36,7 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            bool mock = desktop.Args?.Contains("--mock", StringComparer.OrdinalIgnoreCase) == true;
-            _services = AppServices.Build(mock, SaveToastIcon());
+            _services = AppServices.Build(AppArgs.Mock(desktop.Args), SaveToastIcon());
 
             // The window is not in the container: Avalonia's XAML loader wants a parameterless constructor.
             var viewModel = _services.GetRequiredService<MainWindowViewModel>();
@@ -46,6 +47,7 @@ public partial class App : Application
             // Closing the window hides it to the tray; only Quit (or Windows shutting down) ends the app.
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             _tray = new TrayController(this, viewModel, window, () => ShowWindow(window), () => Quit(desktop));
+            _countdown = new CountdownController(viewModel.Shutdown);
             SingleInstance?.ListenForShow(() => Dispatcher.UIThread.Post(() => ShowWindow(window)));
 
             // Started here, on the UI thread, so the loop updates the view model on the UI thread.
@@ -117,6 +119,7 @@ public partial class App : Application
     private void OnExit(object? sender, ControlledApplicationLifetimeExitEventArgs e)
     {
         _stop?.Cancel();
+        _countdown?.Dispose();
         _tray?.Dispose();
         _services?.Dispose();
     }

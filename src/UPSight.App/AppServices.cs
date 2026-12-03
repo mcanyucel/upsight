@@ -7,7 +7,9 @@ using UPSight.Core.Abstractions;
 using UPSight.Core.History;
 using UPSight.Core.Monitoring;
 using UPSight.Core.Rules;
+using UPSight.Core.Settings;
 using UPSight.Notifications.Windows;
+using UPSight.Power.Windows;
 using UPSight.Storage.Sqlite;
 using UPSight.Transport.Mock;
 using UPSight.Transport.WindowsHid;
@@ -17,19 +19,25 @@ namespace UPSight.App;
 /// <summary>The app's service registrations. Only <see cref="App"/> resolves from the container.</summary>
 internal static class AppServices
 {
-    /// <param name="mock">Use the simulated UPS (<c>--mock</c>) instead of a real one.</param>
+    /// <param name="scenario">The simulated UPS to use (<c>--mock</c>, <c>--mock-outage</c>), or none for the real one.</param>
     /// <param name="toastIconPath">A PNG for the toast header, or null.</param>
-    public static ServiceProvider Build(bool mock, string? toastIconPath)
+    public static ServiceProvider Build(MockScenario scenario, string? toastIconPath)
     {
         ServiceCollection services = new();
+        bool mock = scenario != MockScenario.None;
 
         if (mock)
         {
-            services.AddSingleton<IUpsSource, MockUpsSource>();
+            services.AddSingleton<IUpsSource>(new MockUpsSource(
+                scenario == MockScenario.LongOutage ? MockScenarios.LongOutage : MockScenarios.PowerCut));
+
+            // A simulated power cut must never turn the computer off: the real service is not even registered.
+            services.AddSingleton<IShutdownService, SimulatedShutdownService>();
         }
         else if (OperatingSystem.IsWindows())
         {
             services.AddSingleton<IUpsSource, WindowsHidUpsSource>();
+            services.AddSingleton<IShutdownService, WindowsShutdownService>();
         }
         else
         {
@@ -89,6 +97,16 @@ internal static class AppServices
         private Task Fail() => Task.FromException(new InvalidOperationException(problem));
 
         private Task<T> Fail<T>() => Task.FromException<T>(new InvalidOperationException(problem));
+    }
+
+    // Turns nothing off; with the simulated UPS.
+    private sealed class SimulatedShutdownService : IShutdownService
+    {
+        public bool IsSimulated => true;
+
+        public bool CanHibernate => true;
+
+        public Task<ShutdownAction> TurnOffAsync(ShutdownAction action) => Task.FromResult(action);
     }
 
     // Where toasts are not available.

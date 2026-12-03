@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using UPSight.Core.Abstractions;
+using UPSight.Core.Monitoring;
+using UPSight.Core.Protocol;
 using UPSight.Transport.Mock;
 
 namespace UPSight.Core.Tests.Transport;
@@ -35,5 +37,29 @@ public sealed class MockUpsSourceTests
         await first.QueryAsync(UpsQuery.Status, Ct);
 
         Assert.Equal(reply, await second.QueryAsync(UpsQuery.Status, Ct));
+    }
+
+    [Fact]
+    public async Task The_long_outage_drains_the_battery_and_then_stays_low()
+    {
+        await using IUpsTransport ups = new MockUpsSource(MockScenarios.LongOutage).OpenFirst().Ups!;
+        UpsStateTracker tracker = new();
+        List<UpsState> states = [];
+        List<double> batteries = [];
+
+        for (int i = 0; i < 100; i++)
+        {
+            Assert.True(StatusParser.TryParse(await ups.QueryAsync(UpsQuery.Status, Ct), out UpsStatus? status));
+            tracker.Observe(status);
+            states.Add(tracker.State);
+            batteries.Add(status.BatteryVoltage!.Value);
+        }
+
+        Assert.Equal([UpsState.OnMains, UpsState.OnMains, UpsState.OnMains], states.Take(3));
+        Assert.All(states.Skip(3).Take(90), state => Assert.Equal(UpsState.OnBattery, state));
+        Assert.All(states.Skip(93), state => Assert.Equal(UpsState.LowBattery, state));
+        Assert.Equal(26.3, batteries[3]);
+        Assert.Equal(23.1, batteries[92]);
+        Assert.True(batteries.Skip(3).Take(90).Zip(batteries.Skip(4).Take(89)).All(pair => pair.First >= pair.Second));
     }
 }

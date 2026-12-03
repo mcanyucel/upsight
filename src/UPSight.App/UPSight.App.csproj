@@ -26,6 +26,7 @@
   <ItemGroup>
     <ProjectReference Include="..\UPSight.Core\UPSight.Core.csproj" />
     <ProjectReference Include="..\UPSight.Notifications.Windows\UPSight.Notifications.Windows.csproj" />
+    <ProjectReference Include="..\UPSight.Power.Windows\UPSight.Power.Windows.csproj" />
     <ProjectReference Include="..\UPSight.Transport.Mock\UPSight.Transport.Mock.csproj" />
     <ProjectReference Include="..\UPSight.Transport.WindowsHid\UPSight.Transport.WindowsHid.csproj" />
     <ProjectReference Include="..\UPSight.Storage.Sqlite\UPSight.Storage.Sqlite.csproj" />

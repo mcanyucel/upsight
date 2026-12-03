@@ -26,11 +26,12 @@ upsight/
       Rules/                   notification and shutdown rules (pure, testable)
       History/                 history records, IHistoryStore, HistoryRecorder (batched writes)
       Settings/                AppSettings with limits, SettingsJson (settings.json)
-      Abstractions/            IUpsTransport, IUpsSource, INotifier, later IShutdownService
+      Abstractions/            IUpsTransport, IUpsSource, INotifier, IShutdownService
     UPSight.Transport.WindowsHid/
                                device discovery (SetupAPI or PnP), HidD_GetIndexedString queries
     UPSight.Transport.Mock/    scripted replies, and recordings (dump files) of a real UPS
     UPSight.Storage.Sqlite/    sample history, retention, CSV export
+    UPSight.Power.Windows/     WindowsShutdownService: shut down or hibernate the computer
     UPSight.App/               Avalonia: dashboard, charts, tray, settings, notifications
     UPSight.Cli/               upsight list | probe | watch | dump (diagnostics, bug reports)
   tests/
@@ -115,6 +116,18 @@ public interface IUpsTransport : IAsyncDisposable
   stops the countdown and the low-battery run but keeps the outage's start; low battery counts only
   on battery (a low battery on mains is charging). After a shutdown is due (dry run too), nothing
   more starts in that outage.
+- Carrying it out: `ShutdownViewModel` (App) feeds the rule every reading and keeps the countdown's
+  text; `CountdownController` shows `CountdownWindow` while it runs (topmost, not activated so an
+  Enter typed elsewhere cannot press Cancel; closing it by hand is refused, but Windows ending the
+  session always wins) and ticks it once a second. The countdown toasts show even while
+  notifications are paused. `WindowsShutdownService` (`UPSight.Power.Windows`) switches on the
+  shutdown privilege, then calls `InitiateShutdownW` (power off, apps of every session closed
+  without asking, reason "power, environment" in the event log) or `SetSuspendState` to hibernate;
+  a failed hibernate shuts down instead. Two guards keep a simulated UPS from turning anything off:
+  with `--mock` the container registers a service that does nothing, and `ShutdownViewModel` turns
+  `On` into a dry run whenever the UPS or the service is simulated. No test calls the Windows
+  service. The readings of the last few seconds that the recorder has not written yet are lost
+  in a real shutdown (state changes are already on disk).
 - Rules are pure functions over (state, samples, settings, clock) so they can be unit tested.
 - Polling schedule (decided 2026-12-03, M4): the set interval on mains (default **10 s**, 2 to
   60 s); every 2 s whenever the UPS is not on mains or a reading failed, so a power cut is seen
@@ -162,7 +175,9 @@ Decided 2026-12-03.
 - The transport is not in the container: `MainWindowViewModel.RunAsync` opens it through `IUpsSource`,
   runs a `UpsMonitor` on it with `await foreach` on the UI thread, and disposes it.
 - `--mock` (also in release builds) uses `MockUpsSource`; the title then says "simulated UPS". Rider
-  has a "UPSight.App (mock)" launch profile.
+  has a "UPSight.App (mock)" launch profile. `--mock-outage` plays `MockScenarios.LongOutage`
+  instead (20 s on mains, then on battery for good, low after 3 min), to try the shutdown rule with
+  the settings in `settings-mock.json`.
 
 - Three tabs on one view model. Dashboard: a state badge coloured by state (green on mains, amber on
   battery, red for low battery, fault or not answering) and value tiles. History: the charts (its

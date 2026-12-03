@@ -46,6 +46,9 @@
         <TextBlock Margin="8,0" Text="{Binding Message}" TextWrapping="Wrap" Foreground="OrangeRed"
                    IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
+        <TextBlock Margin="8,0" Text="{Binding Shutdown.Status}" TextWrapping="Wrap"
+                   IsVisible="{Binding Shutdown.Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
         <UniformGrid Columns="3">
             <Border Classes="tile">
                 <StackPanel>

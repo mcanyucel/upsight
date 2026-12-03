@@ -12,7 +12,7 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        bool mock = args.Contains("--mock", StringComparer.OrdinalIgnoreCase);
+        bool mock = AppArgs.Mock(args) != MockScenario.None;
 
         // One copy per mode, so the simulated UPS can run next to the real one.
         using SingleInstance instance = SingleInstance.Acquire(mock ? "UPSight.Mock" : "UPSight");
