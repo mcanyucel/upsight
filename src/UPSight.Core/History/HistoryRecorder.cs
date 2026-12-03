@@ -38,23 +38,23 @@ public sealed class HistoryRecorder : IAsyncDisposable
     public int PendingCount => _pending.Count;
 
     /// <summary>Queues a reading, and writes the queue if it is due.</summary>
+    /// <returns>True when it wrote the queue.</returns>
     /// <exception cref="Exception">Whatever the store throws. The batch is dropped then.</exception>
-    public async Task AddAsync(UpsSample sample, CancellationToken cancellationToken)
+    public async Task<bool> AddAsync(UpsSample sample, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(sample);
         _pending.Add(sample);
-        if (sample.Change is not null || sample.At - _pending[0].At >= _flushInterval)
-        {
-            await FlushAsync(cancellationToken);
-        }
+        return (sample.Change is not null || sample.At - _pending[0].At >= _flushInterval)
+            && await FlushAsync(cancellationToken);
     }
 
     /// <summary>Writes the queued readings now, then prunes if that is due.</summary>
-    public async Task FlushAsync(CancellationToken cancellationToken)
+    /// <returns>True when it wrote something; false when nothing was queued.</returns>
+    public async Task<bool> FlushAsync(CancellationToken cancellationToken)
     {
         if (_pending.Count == 0)
         {
-            return;
+            return false;
         }
 
         UpsSample[] batch = [.. _pending];
@@ -67,6 +67,8 @@ public sealed class HistoryRecorder : IAsyncDisposable
             _lastPrune = now;
             await _store.PruneAsync(now, _retention, cancellationToken);
         }
+
+        return true;
     }
 
     /// <summary>Writes what is left.</summary>

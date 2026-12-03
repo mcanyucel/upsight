@@ -16,6 +16,7 @@ public partial class App : Application
 {
     private ServiceProvider? _services;
     private CancellationTokenSource? _stop;
+    private Task? _monitoring;
     private TrayController? _tray;
     private bool _quitting;
 
@@ -49,7 +50,7 @@ public partial class App : Application
 
             // Started here, on the UI thread, so the loop updates the view model on the UI thread.
             _stop = new CancellationTokenSource();
-            _ = viewModel.RunAsync(_stop.Token);
+            _monitoring = viewModel.RunAsync(_stop.Token); // never throws
 
             desktop.Exit += OnExit;
         }
@@ -62,10 +63,7 @@ public partial class App : Application
     {
         try
         {
-            string folder = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "UPSight");
-            Directory.CreateDirectory(folder);
-            string path = Path.Combine(folder, "toast-icon.png");
+            string path = Path.Combine(AppPaths.LocalData(), "toast-icon.png");
             StateIcons.SavePng(UpsState.OnMains, path);
             return path;
         }
@@ -96,9 +94,23 @@ public partial class App : Application
         window.Activate();
     }
 
-    private void Quit(IClassicDesktopStyleApplicationLifetime desktop)
+    // Stops the monitoring first, so its last readings reach the history. When Windows ends the
+    // app instead (shutdown, logoff), the readings of the last few seconds may be lost; state
+    // changes are always saved at once.
+    private async void Quit(IClassicDesktopStyleApplicationLifetime desktop)
     {
+        if (_quitting)
+        {
+            return;
+        }
+
         _quitting = true;
+        _stop?.Cancel();
+        if (_monitoring is { } monitoring)
+        {
+            await Task.WhenAny(monitoring, Task.Delay(TimeSpan.FromSeconds(5)));
+        }
+
         desktop.Shutdown();
     }
 

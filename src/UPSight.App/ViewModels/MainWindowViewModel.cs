@@ -3,6 +3,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using UPSight.Core.Abstractions;
+using UPSight.Core.History;
 using UPSight.Core.Monitoring;
 using UPSight.Core.Protocol;
 using UPSight.Core.Rules;
@@ -16,16 +17,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private readonly IUpsSource _source;
     private readonly INotifier _notifier;
+    private readonly IHistoryStore _history;
     private readonly TimeProvider _time;
     private double? _nominalBatteryVoltage; // from the F reply, for the battery level
 
-    public MainWindowViewModel(IUpsSource source, INotifier notifier, TimeProvider time)
+    public MainWindowViewModel(IUpsSource source, INotifier notifier, IHistoryStore history, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(notifier);
+        ArgumentNullException.ThrowIfNull(history);
         ArgumentNullException.ThrowIfNull(time);
         _source = source;
         _notifier = notifier;
+        _history = history;
         _time = time;
         Title = source.IsSimulated ? "UPSight (simulated UPS)" : "UPSight";
     }
@@ -58,6 +62,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Why there is no UPS, or the last reading's error. Null when all is well.</summary>
     [ObservableProperty]
     public partial string? Message { get; private set; }
+
+    /// <summary>Why the readings are not being saved. Null when all is well.</summary>
+    [ObservableProperty]
+    public partial string? HistoryProblem { get; private set; }
 
     [ObservableProperty]
     public partial string Input { get; private set; } = NoValue;
@@ -139,9 +147,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
                 // Made here, not by the container: it needs the transport, which exists only now.
                 UpsMonitor monitor = new(ups, time: _time);
-                await foreach (UpsSample sample in monitor.ReadAllAsync(cancellationToken))
+                HistoryRecorder recorder = new(_history);
+                try
                 {
-                    Apply(sample);
+                    await foreach (UpsSample sample in monitor.ReadAllAsync(cancellationToken))
+                    {
+                        Apply(sample);
+                        // Not cancelled with the loop: a write cut short would drop the queued readings.
+                        await SaveHistoryAsync(() => recorder.AddAsync(sample, CancellationToken.None));
+                    }
+                }
+                finally
+                {
+                    // Also when the app quits: the last readings still go to disk.
+                    await SaveHistoryAsync(() => recorder.FlushAsync(CancellationToken.None));
                 }
             }
         }
@@ -187,6 +206,23 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(BatteryLevelText)); // it also depends on State
         Flags = $"{Convert.ToString((byte)status.Flags, 2).PadLeft(8, '0')}  ({status.Flags})";
         Updated = LocalTime(sample.At);
+    }
+
+    // A history that cannot be written must never stop the monitoring. The problem stays shown
+    // until a batch is written again.
+    private async Task SaveHistoryAsync(Func<Task<bool>> write)
+    {
+        try
+        {
+            if (await write())
+            {
+                HistoryProblem = null;
+            }
+        }
+        catch (Exception ex)
+        {
+            HistoryProblem = $"History not saved: {ex.Message}";
+        }
     }
 
     private void Notify(UpsStateChange change)

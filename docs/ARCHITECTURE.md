@@ -118,6 +118,14 @@ Decided 2026-12-03.
   file from a newer version is refused. `UpsState` values are stored, so they must never be renumbered.
 - One connection, one operation at a time, run on the thread pool so the UI thread never waits for
   the disk.
+- In the app: `MainWindowViewModel.RunAsync` feeds every reading to a `HistoryRecorder`. The writes
+  do not take the loop's cancellation token (a write cut short would drop the queued readings). A
+  failed write never stops the monitoring: the Details tab shows "History not saved: ..." until a
+  batch is written again. If the file cannot be opened, the container holds a store that fails every
+  call with the reason. `--mock` writes `history-mock.db`, so a simulated power cut never reaches the
+  real `history.db`. Quit (tray menu) stops the loop and waits up to 5 s for its last write; when
+  Windows ends the app instead, the last few seconds of readings may be lost (state changes are
+  already on disk).
 
 ### App (Avalonia)
 

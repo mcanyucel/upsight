@@ -19,13 +19,13 @@ public sealed class HistoryRecorderTests
 
         for (int second = 0; second < 10; second += 2)
         {
-            await recorder.AddAsync(Reading(second), Ct);
+            Assert.False(await recorder.AddAsync(Reading(second), Ct));
         }
 
         Assert.Empty(store.Batches);
         Assert.Equal(5, recorder.PendingCount);
 
-        await recorder.AddAsync(Reading(10), Ct);
+        Assert.True(await recorder.AddAsync(Reading(10), Ct));
 
         Assert.Equal([6], store.Batches.Select(batch => batch.Length));
         Assert.Equal(0, recorder.PendingCount);
@@ -64,7 +64,7 @@ public sealed class HistoryRecorderTests
         FakeStore store = new();
         HistoryRecorder recorder = new(store);
 
-        await recorder.FlushAsync(Ct);
+        Assert.False(await recorder.FlushAsync(Ct));
 
         Assert.Empty(store.Batches);
         Assert.Empty(store.Prunes);

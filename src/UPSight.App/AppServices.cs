@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Data.Common;
 using Microsoft.Extensions.DependencyInjection;
 using UPSight.App.ViewModels;
 using UPSight.Core.Abstractions;
+using UPSight.Core.History;
+using UPSight.Core.Monitoring;
 using UPSight.Core.Rules;
 using UPSight.Notifications.Windows;
+using UPSight.Storage.Sqlite;
 using UPSight.Transport.Mock;
 using UPSight.Transport.WindowsHid;
 
@@ -41,11 +45,48 @@ internal static class AppServices
             services.AddSingleton<INotifier, NoNotifier>();
         }
 
+        // A simulated power cut must never end up in the real history.
+        services.AddSingleton(_ => OpenHistory(mock ? "history-mock.db" : "history.db"));
+
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<MainWindowViewModel>();
 
         // ValidateOnBuild: a missing registration fails at startup, not later in the middle of a power cut.
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+    }
+
+    // The container disposes it (closing the file) when the app exits.
+    private static IHistoryStore OpenHistory(string fileName)
+    {
+        try
+        {
+            return new SqliteHistoryStore(Path.Combine(AppPaths.LocalData(), fileName));
+        }
+        catch (Exception ex) when (ex is DbException or NotSupportedException or IOException or UnauthorizedAccessException)
+        {
+            return new UnavailableHistoryStore(ex.Message);
+        }
+    }
+
+    // When the database cannot be opened: the app still monitors, and says why nothing is saved.
+    private sealed class UnavailableHistoryStore(string problem) : IHistoryStore
+    {
+        public Task AppendAsync(IReadOnlyList<UpsSample> samples, CancellationToken cancellationToken) => Fail();
+
+        public Task PruneAsync(DateTimeOffset now, HistoryRetention retention, CancellationToken cancellationToken) => Fail();
+
+        public Task<IReadOnlyList<HistorySample>> ReadSamplesAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+            Fail<IReadOnlyList<HistorySample>>();
+
+        public Task<IReadOnlyList<MinuteSummary>> ReadMinutesAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+            Fail<IReadOnlyList<MinuteSummary>>();
+
+        public Task<IReadOnlyList<HistoryEvent>> ReadEventsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+            Fail<IReadOnlyList<HistoryEvent>>();
+
+        private Task Fail() => Task.FromException(new InvalidOperationException(problem));
+
+        private Task<T> Fail<T>() => Task.FromException<T>(new InvalidOperationException(problem));
     }
 
     // Where toasts are not available.
