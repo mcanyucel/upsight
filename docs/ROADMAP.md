@@ -41,7 +41,7 @@
 
 ## M3: History and charts
 
-- [ ] SQLite storage with retention
+- [ ] SQLite storage with retention: `SqliteHistoryStore` and `HistoryRecorder` done, app wiring next
 - [ ] Charts (ScottPlot 5, chosen 2026-12-03), time-range selector
 - [ ] CSV export
 

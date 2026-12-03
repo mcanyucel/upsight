@@ -4,4 +4,12 @@
     <ProjectReference Include="..\UPSight.Core\UPSight.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="UPSight.Storage.Sqlite.Tests" />
+  </ItemGroup>
+
 </Project>

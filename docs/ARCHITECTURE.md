@@ -24,7 +24,8 @@ upsight/
       Protocol/                Megatec Q1/I/F parsers, status flags, sample model
       Monitoring/              poll loop, state tracker (OnMains / OnBattery / LowBattery / Fault / CommLost)
       Rules/                   notification and shutdown rules (pure, testable)
-      Abstractions/            IUpsTransport, IClock, IShutdownService, ISampleStore
+      History/                 history records, IHistoryStore, HistoryRecorder (batched writes)
+      Abstractions/            IUpsTransport, IUpsSource, INotifier, later IShutdownService
     UPSight.Transport.WindowsHid/
                                device discovery (SetupAPI or PnP), HidD_GetIndexedString queries
     UPSight.Transport.Mock/    scripted replies, and recordings (dump files) of a real UPS
@@ -34,6 +35,8 @@ upsight/
   tests/
     UPSight.Core.Tests/        parser tests built from captured replies, rule/state machine tests
     UPSight.Cli.Tests/         watch line formatting, the watch and dump loops, option parsing
+    UPSight.Storage.Sqlite.Tests/
+                               the SQLite history on a temporary file
   docs/
   tools/
 ```
@@ -93,6 +96,28 @@ public interface IUpsTransport : IAsyncDisposable
 - Shutdown rule: on battery for N minutes, OR battery low for K consecutive samples, then a countdown
   (default 60 s) that can be cancelled, then `IShutdownService.ShutdownAsync()`. Dry-run mode.
 - Rules are pure functions over (state, samples, settings, clock) so they can be unit tested.
+
+### History
+
+Decided 2026-12-03.
+
+- `IHistoryStore` (Core, `History/`) with `SqliteHistoryStore` (`UPSight.Storage.Sqlite`). The
+  database lives in `%LOCALAPPDATA%\UPSight\`. Three tables, times in Unix milliseconds (UTC):
+  - `samples`: every reading at the poll rate, failed ones included (state only, values null).
+    Repeated readings are kept: the chip refreshes only every 3 to 4 s, but a gap between rows must
+    keep meaning "the app was not running". Kept **7 days** (about 2.5 MB a day).
+  - `samples_1min`: min / average / max of each value per minute, recomputed from `samples` for the
+    minutes each write touches (so a minute split over two writes comes out whole). Kept **30 days**.
+  - `events`: state changes, kept **forever** (they are few).
+- Retention is `HistoryRetention` (default 7 d / 30 d); the M4 settings can raise it.
+- `HistoryRecorder` (Core) batches the writes: when the oldest queued reading is 10 s old, at once on a
+  state change (a power cut is on disk before anything else), and on dispose (quit). It prunes on the
+  first write and then hourly. It goes by the readings' times, not a clock. A failed write drops the
+  batch, so a broken disk cannot fill the memory.
+- SQLite in WAL mode with `synchronous = NORMAL`. `PRAGMA user_version` holds the schema version; a
+  file from a newer version is refused. `UpsState` values are stored, so they must never be renumbered.
+- One connection, one operation at a time, run on the thread pool so the UI thread never waits for
+  the disk.
 
 ### App (Avalonia)
 
