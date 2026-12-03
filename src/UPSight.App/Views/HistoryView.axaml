@@ -10,6 +10,8 @@
 
     <DockPanel Margin="12,8">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+            <Button DockPanel.Dock="Right" Content="Export CSV..." Click="OnExport" VerticalAlignment="Center"
+                    Margin="8,0,0,0" ToolTip.Tip="Save every reading of the selected range as a CSV file" />
             <Button DockPanel.Dock="Right" Content="Reset zoom" Click="OnResetZoom" VerticalAlignment="Center"
                     ToolTip.Tip="Show the whole range again and follow the new readings" />
             <ListBox ItemsSource="{Binding Ranges}" SelectedItem="{Binding SelectedRange}" Background="Transparent">
@@ -25,6 +27,9 @@
                 </ListBox.ItemTemplate>
             </ListBox>
         </DockPanel>
+
+        <TextBlock DockPanel.Dock="Top" Text="{Binding ExportStatus}" Opacity="0.8" Margin="0,0,0,4"
+                   IsVisible="{Binding ExportStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
         <TextBlock DockPanel.Dock="Top" Text="{Binding Problem}" TextWrapping="Wrap" Foreground="OrangeRed"
                    IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />

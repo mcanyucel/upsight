@@ -43,7 +43,7 @@
 
 - [x] SQLite storage with retention (`SqliteHistoryStore`, `HistoryRecorder`), recorded by the app
 - [x] Charts (ScottPlot 5, chosen 2026-12-03), time-range selector: a History tab
-- [ ] CSV export
+- [x] CSV export (History tab, `HistoryCsv`)
 
 ## M4: Shutdown and settings
 

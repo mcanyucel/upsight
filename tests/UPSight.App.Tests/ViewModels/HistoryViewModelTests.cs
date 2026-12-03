@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Text;
 using UPSight.App.ViewModels;
 using UPSight.Core.History;
 using UPSight.Core.Monitoring;
@@ -141,6 +142,42 @@ public sealed class HistoryViewModelTests
     }
 
     [Fact]
+    public async Task Exports_the_selected_range_with_the_readings_not_yet_stored()
+    {
+        FakeStore store = new() { Samples = [Stored(-7200), Stored(-60)] };
+        HistoryViewModel history = new(store, new FixedClock(Now.AddSeconds(10)));
+        history.Add(Live(2)); // not in the store yet
+        MemoryStream file = new();
+
+        await history.ExportAsync(() => Task.FromResult<Stream>(file));
+
+        string[] lines = Encoding.UTF8.GetString(file.ToArray()).Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(HistoryCsv.Header, lines[0]);
+        Assert.Equal(3, lines.Length); // the header, the stored reading of the last hour, the live one
+        Assert.Equal("Exported 2 readings.", history.ExportStatus);
+        Assert.False(file.CanWrite); // closed
+    }
+
+    [Fact]
+    public async Task Says_why_the_export_failed()
+    {
+        HistoryViewModel history = new(new FakeStore(), new FixedClock(Now));
+
+        await history.ExportAsync(() => throw new UnauthorizedAccessException("read-only folder"));
+
+        Assert.Equal("Export failed: read-only folder", history.ExportStatus);
+    }
+
+    [Fact]
+    public void Suggests_a_file_name_with_the_time_and_range()
+    {
+        HistoryViewModel history = new(new FakeStore(), new FixedClock(Now));
+        history.SelectedRange = Range(history, HistoryRange.SevenDays);
+
+        Assert.Equal("upsight-history-20261203-1200-7d.csv", history.SuggestedExportName);
+    }
+
+    [Fact]
     public void Labels_every_range()
     {
         HistoryViewModel history = new(new FakeStore(), new FixedClock(Now));
@@ -166,6 +203,8 @@ public sealed class HistoryViewModelTests
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 
     private sealed class FakeStore : IHistoryStore

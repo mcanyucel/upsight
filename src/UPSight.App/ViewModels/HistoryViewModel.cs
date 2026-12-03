@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Globalization;
+using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using UPSight.Core.History;
 using UPSight.Core.Monitoring;
@@ -54,6 +56,46 @@ public sealed partial class HistoryViewModel : ObservableObject
     /// <summary>Why the history cannot be shown. Null when all is well.</summary>
     [ObservableProperty]
     public partial string? Problem { get; private set; }
+
+    /// <summary>The outcome of the last CSV export, such as "Exported 1,800 readings.".</summary>
+    [ObservableProperty]
+    public partial string? ExportStatus { get; private set; }
+
+    /// <summary>A file name for the export of the selected range, such as upsight-history-20261203-1420-1h.csv.</summary>
+    public string SuggestedExportName =>
+        string.Create(CultureInfo.InvariantCulture, $"upsight-history-{_time.GetLocalNow():yyyyMMdd-HHmm}-{FileKey(SelectedRange.Range)}.csv");
+
+    /// <summary>
+    /// Writes every reading of the selected range, ending now, as CSV (see <see cref="HistoryCsv"/>),
+    /// including the readings the recorder has not written yet. Never throws: the outcome goes to
+    /// <see cref="ExportStatus"/>.
+    /// </summary>
+    /// <param name="open">Opens the file to write; it is disposed here.</param>
+    public async Task ExportAsync(Func<Task<Stream>> open)
+    {
+        ArgumentNullException.ThrowIfNull(open);
+        ExportStatus = "Exporting...";
+        try
+        {
+            DateTimeOffset to = _time.GetUtcNow();
+            DateTimeOffset from = to - SelectedRange.Range.Duration();
+            IReadOnlyList<HistorySample> stored = await _store.ReadSamplesAsync(from, to, CancellationToken.None);
+            List<HistorySample> samples = WithRecent(stored, _recent, sample => sample.At);
+            samples.RemoveAll(sample => sample.At < from);
+
+            await using Stream stream = await open();
+            await Task.Run(() =>
+            {
+                using StreamWriter writer = new(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), leaveOpen: true);
+                HistoryCsv.Write(writer, samples, TimeZoneInfo.Local);
+            });
+            ExportStatus = string.Create(CultureInfo.CurrentCulture, $"Exported {samples.Count:N0} readings.");
+        }
+        catch (Exception ex)
+        {
+            ExportStatus = $"Export failed: {ex.Message}";
+        }
+    }
 
     /// <summary>Loads the selected range from the store, ending now. Never throws.</summary>
     public async Task LoadAsync()
@@ -162,6 +204,15 @@ public sealed partial class HistoryViewModel : ObservableObject
         HistoryRange.OneHour => "1 h",
         HistoryRange.OneDay => "24 h",
         HistoryRange.SevenDays => "7 d",
+        _ => range.ToString(),
+    };
+
+    private static string FileKey(HistoryRange range) => range switch
+    {
+        HistoryRange.TenMinutes => "10min",
+        HistoryRange.OneHour => "1h",
+        HistoryRange.OneDay => "24h",
+        HistoryRange.SevenDays => "7d",
         _ => range.ToString(),
     };
 

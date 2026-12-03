@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using ScottPlot;
 using UPSight.App.ViewModels;
@@ -98,6 +99,40 @@ public partial class HistoryView : UserControl
     {
         _autoX = null;
         Draw();
+    }
+
+    // The file dialog is the view's part; the view model writes the file and reports the outcome.
+    private async void OnExport(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is not { } viewModel || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage)
+        {
+            return;
+        }
+
+        IStorageFile? file;
+        try
+        {
+            file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Export history",
+                SuggestedFileName = viewModel.SuggestedExportName,
+                DefaultExtension = "csv",
+                FileTypeChoices = [new FilePickerFileType("CSV file") { Patterns = ["*.csv"] }],
+                ShowOverwritePrompt = true,
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return; // no file dialog: nothing to do
+        }
+
+        if (file is not null)
+        {
+            using (file)
+            {
+                await viewModel.ExportAsync(file.OpenWriteAsync);
+            }
+        }
     }
 
     private static void SetUp(Plot plot, string title)

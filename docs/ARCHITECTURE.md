@@ -161,6 +161,14 @@ Decided 2026-12-03.
   changing a plot only inside `lock (plot.Sync)` (Avalonia may draw it on the render thread), and
   styles the charts for the light or dark theme. `Multiplot.CollapseVertically` does not support
   date axes in 5.1.59, so the upper charts hide their time labels by hand.
+- CSV export (decided 2026-12-03): "Export CSV..." in the History tab writes every reading of the
+  selected range (raw readings are kept 7 days, which covers every range), the ones not yet written
+  included. `HistoryCsv` (Core): RFC 4180 with CRLF and a header; columns `time, state, input_v,
+  input_fault_v, output_v, load_pct, frequency_hz, battery_v, temperature_c, flags`; times as ISO
+  8601 local time with offset (`2026-12-03T14:16:49+03:00`); invariant numbers with a decimal point
+  whatever the language, so a file reads the same on every machine (a Turkish Excel may need its
+  import wizard); empty values for a failed reading; flags as 8 bits, b7 first. The view shows the
+  save dialog; `HistoryViewModel.ExportAsync` writes on the thread pool and reports in the tab.
 - Tray (`TrayController`): the icon (drawn at run time by `StateIcons` in the badge colour, also used
   as the window icon) and its tooltip follow the state; a click opens the window. Closing the window
   hides it to the tray (only when the user closes it: Windows shutdown or logoff still closes the
