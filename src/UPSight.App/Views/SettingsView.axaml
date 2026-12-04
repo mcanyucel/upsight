@@ -1,0 +1,127 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:UPSight.App.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="900"
+             x:Class="UPSight.App.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,14,0,4" />
+        </Style>
+        <Style Selector="TextBlock.note">
+            <Setter Property="Opacity" Value="0.7" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="TextBlock.warning">
+            <Setter Property="Foreground" Value="DarkOrange" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="Grid.fields > TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,4,10,4" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="Grid.fields > TextBox">
+            <Setter Property="Width" Value="90" />
+            <Setter Property="Margin" Value="0,4,10,4" />
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel>
+        <!-- Save and Revert stay in view however far the settings are scrolled. -->
+        <Border DockPanel.Dock="Bottom" Padding="18,10" BorderThickness="0,1,0,0" BorderBrush="#40808080">
+            <StackPanel Spacing="8">
+                <TextBlock Text="{Binding ProblemText}" Foreground="OrangeRed" TextWrapping="Wrap"
+                           IsVisible="{Binding ProblemText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Revert" Click="OnRevert" IsEnabled="{Binding HasChanges}"
+                            Margin="8,0,0,0" ToolTip.Tip="Go back to the saved settings" />
+                    <Button DockPanel.Dock="Right" Content="Save" Click="OnSave" IsEnabled="{Binding CanSave}"
+                            Classes="accent" />
+                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.85" />
+                </DockPanel>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer>
+            <StackPanel Margin="18,0,18,16">
+                <TextBlock Classes="section" Text="Readings" />
+                <Grid Classes="fields" ColumnDefinitions="220,Auto,*">
+                    <TextBlock Text="Read the UPS every" />
+                    <TextBox Grid.Column="1" Text="{Binding PollInterval}" />
+                    <TextBlock Grid.Column="2" Text="{Binding PollIntervalRange, StringFormat='s on mains ({0}). Off mains, every 2 s.'}" />
+                </Grid>
+
+                <TextBlock Classes="section" Text="UPS rating" />
+                <Grid Classes="fields" ColumnDefinitions="220,Auto,Auto,Auto,*">
+                    <TextBlock Text="As printed on the UPS" />
+                    <TextBox Grid.Column="1" Text="{Binding RatingVa}" />
+                    <TextBlock Grid.Column="2" Text="VA" />
+                    <TextBox Grid.Column="3" Text="{Binding RatingW}" />
+                    <TextBlock Grid.Column="4" Text="W" />
+                </Grid>
+                <TextBlock Classes="note" Text="Optional. The UPS reports its load as a percentage; with the watts, the dashboard also shows it in W." />
+
+                <TextBlock Classes="section" Text="Notifications" />
+                <CheckBox IsChecked="{Binding Notifications}" Content="Notify when the power goes out, comes back, or the battery runs low" />
+                <TextBlock Classes="note" Text="The same setting as Pause notifications in the tray menu. Shutdown warnings always show." />
+
+                <TextBlock Classes="section" Text="History" />
+                <Grid Classes="fields" ColumnDefinitions="220,Auto,*" RowDefinitions="Auto,Auto">
+                    <TextBlock Text="Keep every reading for" />
+                    <TextBox Grid.Column="1" Text="{Binding HistoryDays}" />
+                    <TextBlock Grid.Column="2" Text="{Binding HistoryDaysRange, StringFormat='days ({0})'}" />
+                    <TextBlock Grid.Row="1" Text="Keep per-minute summaries for" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding MinuteHistoryDays}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding MinuteHistoryDaysRange, StringFormat='days ({0})'}" />
+                </Grid>
+                <TextBlock Classes="note" Text="Shorter times delete the older history within the hour." />
+
+                <TextBlock Classes="section" Text="Shutdown on a long power cut" />
+                <StackPanel Spacing="2">
+                    <RadioButton GroupName="Mode" IsChecked="{Binding ModeOff}" Content="Off: never shut down the computer" />
+                    <RadioButton GroupName="Mode" IsChecked="{Binding ModeDryRun}" Content="Dry run: show the countdown, but never shut down" />
+                    <RadioButton GroupName="Mode" IsChecked="{Binding ModeOn}" Content="On: shut down when the countdown ends" />
+                </StackPanel>
+                <TextBlock Classes="warning" Margin="0,4,0,0" IsVisible="{Binding ModeOn}"
+                           Text="Windows closes every app without asking, so unsaved work is lost. Try a dry run first." />
+                <TextBlock Classes="note" Margin="0,4,0,0" IsVisible="{Binding IsSimulated}"
+                           Text="Simulated UPS: On works like a dry run." />
+
+                <Grid Classes="fields" Margin="0,6,0,0" ColumnDefinitions="220,Auto,*" RowDefinitions="Auto,Auto,Auto">
+                    <TextBlock Text="Start the countdown after" />
+                    <TextBox Grid.Column="1" Text="{Binding OnBatteryMinutes}" />
+                    <TextBlock Grid.Column="2" Text="{Binding OnBatteryMinutesRange, StringFormat='min on battery ({0})'}" />
+                    <TextBlock Grid.Row="1" Text="or after" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding LowBatteryReadings}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding LowBatteryReadingsRange, StringFormat='low battery readings in a row ({0})'}" />
+                    <TextBlock Grid.Row="2" Text="Count down for" />
+                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding CountdownSeconds}" />
+                    <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding CountdownSecondsRange, StringFormat='s, time to cancel ({0})'}" />
+                </Grid>
+
+                <TextBlock Margin="0,6,0,2" Text="When the countdown ends" />
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                    <RadioButton GroupName="Action" IsChecked="{Binding ActionShutdown}" Content="Shut down" />
+                    <RadioButton GroupName="Action" IsChecked="{Binding ActionHibernate}" IsEnabled="{Binding CanHibernate}"
+                                 Content="Hibernate (keeps open work)" />
+                </StackPanel>
+                <TextBlock Classes="note" IsVisible="{Binding !CanHibernate}"
+                           Text="Hibernation is turned off in Windows, so UPSight shuts down instead." />
+
+                <TextBlock Classes="section" Text="Startup" />
+                <CheckBox IsChecked="{Binding StartWithWindows}" IsEnabled="{Binding CanStartWithWindows}"
+                          Content="Start with Windows, in the tray" />
+                <TextBlock Classes="note" IsVisible="{Binding !CanStartWithWindows}"
+                           Text="Not with the simulated UPS." />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

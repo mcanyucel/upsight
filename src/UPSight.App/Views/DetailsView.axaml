@@ -8,7 +8,7 @@
              x:DataType="vm:MainWindowViewModel">
 
     <StackPanel Margin="18" Spacing="16">
-        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
             <Grid.Styles>
                 <Style Selector="TextBlock, SelectableTextBlock">
                     <Setter Property="Margin" Value="0,3,16,3" />
@@ -24,10 +24,12 @@
             <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Firmware}" />
             <TextBlock Grid.Row="3" Grid.Column="0" Text="Nominal battery" Opacity="0.7" />
             <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding NominalBattery}" />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Last reply" Opacity="0.7" />
-            <SelectableTextBlock Grid.Row="4" Grid.Column="1" Text="{Binding RawReply}" FontFamily="Consolas,monospace" />
-            <TextBlock Grid.Row="5" Grid.Column="0" Text="Flags" Opacity="0.7" />
-            <SelectableTextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Flags}" FontFamily="Consolas,monospace" />
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="Rating" Opacity="0.7" />
+            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Rating}" />
+            <TextBlock Grid.Row="5" Grid.Column="0" Text="Last reply" Opacity="0.7" />
+            <SelectableTextBlock Grid.Row="5" Grid.Column="1" Text="{Binding RawReply}" FontFamily="Consolas,monospace" />
+            <TextBlock Grid.Row="6" Grid.Column="0" Text="Flags" Opacity="0.7" />
+            <SelectableTextBlock Grid.Row="6" Grid.Column="1" Text="{Binding Flags}" FontFamily="Consolas,monospace" />
         </Grid>
 
         <TextBlock Text="{Binding HistoryProblem}" TextWrapping="Wrap" Foreground="OrangeRed"

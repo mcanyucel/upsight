@@ -88,6 +88,20 @@ public sealed class HistoryRecorderTests
     }
 
     [Fact]
+    public async Task A_new_retention_applies_at_the_next_prune()
+    {
+        FakeStore store = new();
+        HistoryRecorder recorder = new(store, flushInterval: TimeSpan.Zero);
+        HistoryRetention longer = new(TimeSpan.FromDays(30), TimeSpan.FromDays(365));
+
+        await recorder.AddAsync(Reading(0), Ct);
+        recorder.Retention = longer;
+        await recorder.AddAsync(Reading(3600), Ct);
+
+        Assert.Equal([HistoryRetention.Default, longer], store.Prunes.Select(prune => prune.Retention));
+    }
+
+    [Fact]
     public async Task Drops_the_batch_when_the_store_fails()
     {
         FakeStore store = new() { Fail = true };

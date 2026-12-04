@@ -16,6 +16,7 @@ internal sealed class TrayController : IDisposable
     private readonly MainWindowViewModel _viewModel;
     private readonly Window _window;
     private readonly TrayIcon _icon;
+    private readonly NativeMenuItem _pauseItem;
 
     /// <param name="app">The application the icon belongs to.</param>
     /// <param name="viewModel">The source of the state.</param>
@@ -29,22 +30,18 @@ internal sealed class TrayController : IDisposable
 
         NativeMenuItem openItem = new("Open UPSight");
         openItem.Click += (_, _) => open();
-        NativeMenuItem pauseItem = new("Pause notifications")
+        _pauseItem = new NativeMenuItem("Pause notifications")
         {
             ToggleType = MenuItemToggleType.CheckBox,
             IsChecked = _viewModel.NotificationsPaused, // saved in the settings
         };
-        pauseItem.Click += (_, _) =>
-        {
-            _viewModel.NotificationsPaused = !_viewModel.NotificationsPaused;
-            pauseItem.IsChecked = _viewModel.NotificationsPaused;
-        };
+        _pauseItem.Click += (_, _) => _viewModel.NotificationsPaused = !_viewModel.NotificationsPaused;
         NativeMenuItem quitItem = new("Quit");
         quitItem.Click += (_, _) => quit();
 
         _icon = new TrayIcon
         {
-            Menu = [openItem, pauseItem, new NativeMenuItemSeparator(), quitItem],
+            Menu = [openItem, _pauseItem, new NativeMenuItemSeparator(), quitItem],
         };
         _icon.Clicked += (_, _) => open();
         TrayIcon.SetIcons(app, [_icon]);
@@ -65,6 +62,10 @@ internal sealed class TrayController : IDisposable
         if (e.PropertyName is nameof(MainWindowViewModel.State) or nameof(MainWindowViewModel.BatteryLevelText))
         {
             Update();
+        }
+        else if (e.PropertyName == nameof(MainWindowViewModel.NotificationsPaused))
+        {
+            _pauseItem.IsChecked = _viewModel.NotificationsPaused; // also when changed in the Settings tab
         }
     }
 

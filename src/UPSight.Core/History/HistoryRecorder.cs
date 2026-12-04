@@ -19,7 +19,6 @@ public sealed class HistoryRecorder : IAsyncDisposable
     public static readonly TimeSpan PruneInterval = TimeSpan.FromHours(1);
 
     private readonly IHistoryStore _store;
-    private readonly HistoryRetention _retention;
     private readonly TimeSpan _flushInterval;
     private readonly List<UpsSample> _pending = [];
     private DateTimeOffset? _lastPrune;
@@ -30,8 +29,15 @@ public sealed class HistoryRecorder : IAsyncDisposable
         TimeSpan interval = flushInterval ?? DefaultFlushInterval;
         ArgumentOutOfRangeException.ThrowIfLessThan(interval, TimeSpan.Zero, nameof(flushInterval));
         _store = store;
-        _retention = retention ?? HistoryRetention.Default;
+        Retention = retention ?? HistoryRetention.Default;
         _flushInterval = interval;
+    }
+
+    /// <summary>How long the store keeps the history. A new value applies at the next prune.</summary>
+    public HistoryRetention Retention
+    {
+        get;
+        set => field = value ?? throw new ArgumentNullException(nameof(value));
     }
 
     /// <summary>The readings not written yet.</summary>
@@ -65,7 +71,7 @@ public sealed class HistoryRecorder : IAsyncDisposable
         if (_lastPrune is not { } last || now - last >= PruneInterval)
         {
             _lastPrune = now;
-            await _store.PruneAsync(now, _retention, cancellationToken);
+            await _store.PruneAsync(now, Retention, cancellationToken);
         }
 
         return true;

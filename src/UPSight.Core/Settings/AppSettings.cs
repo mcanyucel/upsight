@@ -72,19 +72,19 @@ public sealed record AppSettings
     public IReadOnlyList<string> Validate()
     {
         List<string> problems = [];
-        Check(problems, "Poll interval", SettingLimits.PollIntervalSeconds, PollInterval.TotalSeconds);
-        Check(problems, "UPS rating (VA)", SettingLimits.RatingVa, RatingVa);
-        Check(problems, "UPS rating (W)", SettingLimits.RatingW, RatingW);
+        Check(problems, SettingLimits.PollIntervalSeconds, PollInterval.TotalSeconds);
+        Check(problems, SettingLimits.RatingVa, RatingVa);
+        Check(problems, SettingLimits.RatingW, RatingW);
         if (RatingVa is { } va && RatingW is { } w && w > va)
         {
             problems.Add("UPS rating: the watts cannot be more than the VA.");
         }
 
-        Check(problems, "Raw history", SettingLimits.HistoryDays, Retention.Samples.TotalDays);
-        Check(problems, "Per-minute history", SettingLimits.MinuteHistoryDays, Retention.Minutes.TotalDays);
-        Check(problems, "On battery for", SettingLimits.OnBatteryMinutes, Shutdown.OnBatteryFor.TotalMinutes);
-        Check(problems, "Low battery readings", SettingLimits.LowBatteryReadings, Shutdown.LowBatteryReadings);
-        Check(problems, "Countdown", SettingLimits.CountdownSeconds, Shutdown.Countdown.TotalSeconds);
+        Check(problems, SettingLimits.HistoryDays, Retention.Samples.TotalDays);
+        Check(problems, SettingLimits.MinuteHistoryDays, Retention.Minutes.TotalDays);
+        Check(problems, SettingLimits.OnBatteryMinutes, Shutdown.OnBatteryFor.TotalMinutes);
+        Check(problems, SettingLimits.LowBatteryReadings, Shutdown.LowBatteryReadings);
+        Check(problems, SettingLimits.CountdownSeconds, Shutdown.Countdown.TotalSeconds);
         if (!Enum.IsDefined(Shutdown.Mode))
         {
             problems.Add("Shutdown mode: unknown value.");
@@ -98,41 +98,45 @@ public sealed record AppSettings
         return problems;
     }
 
-    private static void Check(List<string> problems, string name, SettingRange range, double? value)
+    private static void Check(List<string> problems, SettingRange range, double? value)
     {
         if (value is { } number && !range.Contains(number))
         {
-            problems.Add(string.Create(CultureInfo.CurrentCulture, $"{name}: must be a whole number from {range.Min} to {range.Max} {range.Unit}."));
+            problems.Add(range.Problem);
         }
     }
 }
 
 /// <summary>The whole numbers a setting may take, in the unit it is entered and saved in.</summary>
-public readonly record struct SettingRange(int Min, int Max, string Unit)
+/// <param name="Name">The setting as the settings screen names it, such as "Poll interval".</param>
+public readonly record struct SettingRange(string Name, int Min, int Max, string Unit)
 {
     public bool Contains(double value) => value >= Min && value <= Max && value == Math.Floor(value);
+
+    /// <summary>What to say about a value out of range, such as "Poll interval: must be a whole number from 2 to 60 s.".</summary>
+    public string Problem => string.Create(CultureInfo.CurrentCulture, $"{Name}: must be a whole number from {Min} to {Max} {Unit}.");
 }
 
 /// <summary>The limits of the settings, shared by the settings file and the settings screen.</summary>
 public static class SettingLimits
 {
     /// <summary>The chip refreshes only every 3 to 4 s; faster gains nothing (docs/SAFETY.md).</summary>
-    public static readonly SettingRange PollIntervalSeconds = new(2, 60, "s");
+    public static readonly SettingRange PollIntervalSeconds = new("Poll interval", 2, 60, "s");
 
-    public static readonly SettingRange RatingVa = new(1, 100_000, "VA");
+    public static readonly SettingRange RatingVa = new("UPS rating (VA)", 1, 100_000, "VA");
 
-    public static readonly SettingRange RatingW = new(1, 100_000, "W");
+    public static readonly SettingRange RatingW = new("UPS rating (W)", 1, 100_000, "W");
 
     /// <summary>The CSV export and the 24 h chart read raw readings, so a day is the least.</summary>
-    public static readonly SettingRange HistoryDays = new(1, 90, "days");
+    public static readonly SettingRange HistoryDays = new("Raw history", 1, 90, "days");
 
     /// <summary>The 7 d chart reads the per-minute summaries, so a week is the least.</summary>
-    public static readonly SettingRange MinuteHistoryDays = new(7, 3650, "days");
+    public static readonly SettingRange MinuteHistoryDays = new("Per-minute history", 7, 3650, "days");
 
-    public static readonly SettingRange OnBatteryMinutes = new(1, 120, "min");
+    public static readonly SettingRange OnBatteryMinutes = new("On battery for", 1, 120, "min");
 
     /// <summary>Never a single reading (docs/SAFETY.md).</summary>
-    public static readonly SettingRange LowBatteryReadings = new(2, 60, "readings");
+    public static readonly SettingRange LowBatteryReadings = new("Low battery readings", 2, 60, "readings");
 
-    public static readonly SettingRange CountdownSeconds = new(15, 600, "s");
+    public static readonly SettingRange CountdownSeconds = new("Countdown", 15, 600, "s");
 }

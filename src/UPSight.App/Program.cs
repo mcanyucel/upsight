@@ -18,7 +18,12 @@ internal static class Program
         using SingleInstance instance = SingleInstance.Acquire(mock ? "UPSight.Mock" : "UPSight");
         if (!instance.IsFirst)
         {
-            instance.ShowFirst();
+            // Started with Windows while already running: the first copy stays in the tray.
+            if (!AppArgs.Hidden(args))
+            {
+                instance.ShowFirst();
+            }
+
             return;
         }
 

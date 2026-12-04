@@ -16,6 +16,21 @@ public sealed class AppArgsTests
         Assert.Equal(expected, AppArgs.Mock(args));
     }
 
+    [Theory]
+    [InlineData(new string[0], false)]
+    [InlineData(new[] { "--hidden" }, true)]
+    [InlineData(new[] { "--mock", "--HIDDEN" }, true)]
+    public void Starts_hidden_when_started_with_windows(string[] args, bool expected)
+    {
+        Assert.Equal(expected, AppArgs.Hidden(args));
+    }
+
+    [Fact]
+    public void No_arguments_mean_the_window_shows()
+    {
+        Assert.False(AppArgs.Hidden(null));
+    }
+
     [Fact]
     public void No_arguments_mean_the_real_ups()
     {

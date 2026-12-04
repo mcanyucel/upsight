@@ -32,7 +32,8 @@ upsight/
     UPSight.Transport.Mock/    scripted replies, and recordings (dump files) of a real UPS
     UPSight.Storage.Sqlite/    sample history, retention, CSV export
     UPSight.Power.Windows/     WindowsShutdownService: shut down or hibernate the computer
-    UPSight.App/               Avalonia: dashboard, charts, tray, settings, notifications
+    UPSight.App/               Avalonia: dashboard, charts, tray, settings, notifications,
+                               start with Windows (Startup/, the Run key)
     UPSight.Cli/               upsight list | probe | watch | dump (diagnostics, bug reports)
   tests/
     UPSight.Core.Tests/        parser tests built from captured replies, rule/state machine tests
@@ -179,10 +180,11 @@ Decided 2026-12-03.
   instead (20 s on mains, then on battery for good, low after 3 min), to try the shutdown rule with
   the settings in `settings-mock.json`.
 
-- Three tabs on one view model. Dashboard: a state badge coloured by state (green on mains, amber on
-  battery, red for low battery, fault or not answering) and value tiles. History: the charts (its
+- Four tabs on one view model. Dashboard: a state badge coloured by state (green on mains, amber on
+  battery, red for low battery, fault or not answering) and value tiles; the load also in W once the
+  rating is entered ("about 108 W": the UPS reports only a percentage). History: the charts (its
   own `HistoryViewModel`, made by `MainWindowViewModel`). Details: device, firmware, nominal
-  battery, the raw last reply and flags. Load in W needs the rating entered by the user (M4 settings).
+  battery, the rating, the raw last reply and flags. Settings: its own `SettingsViewModel`.
 - Battery: no percentage (Q1 has only a voltage). `BatteryGauge` (Core) gives Full / OK / Low per
   lead-acid cell: the UPS's own b6 flag first, then thresholds (full 26.8 V on mains or 25.6 V on
   battery, low below 23.0 V, for a 24 V pack). On mains "OK" is shown as "OK, charging".
@@ -223,6 +225,16 @@ Decided 2026-12-03.
   shutdown mode comes out `Off`. `SettingsStore` (App) writes through a temporary file moved over the
   old one. `--mock` uses `settings-mock.json`. Start with Windows lives in the registry only, not in
   the file.
+- Settings tab (`SettingsViewModel`): the fields are text, checked as they are typed with the same
+  messages as `AppSettings.Validate` (each `SettingRange` carries its name); Save is enabled only
+  with changes and no problems. A save takes effect at once through `SettingsStore.Changed`: the
+  poll interval after the current wait, the retention at the next hourly prune, the shutdown rule at
+  the next reading. When the settings change elsewhere (the tray's pause), fields not edited follow
+  them and edited ones stay. Start with Windows (`IStartupRegistration`, `RunKeyStartup`): the value
+  `UPSight` in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, holding the quoted exe path
+  and `--hidden`; ticked only when it points at this copy. With `--hidden` the app does not show its
+  window (it is not made the lifetime's main window), and a second copy started that way does not
+  bring up the first. Not available with `--mock`, so a test run never registers itself.
 - Single instance (`SingleInstance`): a named mutex per user session (`Local\UPSight`, or
   `Local\UPSight.Mock` with `--mock`); a second copy signals a named event so the first shows its
   window, then exits. Settings stored as JSON in `%APPDATA%\UPSight\`, database in

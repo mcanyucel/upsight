@@ -67,6 +67,8 @@
                 <StackPanel>
                     <TextBlock Classes="label" Text="Load" />
                     <TextBlock Classes="value" Text="{Binding Load}" />
+                    <TextBlock Classes="note" Text="{Binding LoadWatts}"
+                               IsVisible="{Binding LoadWatts, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 </StackPanel>
             </Border>
             <Border Classes="tile">

@@ -42,7 +42,13 @@ public partial class App : Application
             var viewModel = _services.GetRequiredService<MainWindowViewModel>();
             var window = new MainWindow { DataContext = viewModel };
             window.Closing += OnWindowClosing;
-            desktop.MainWindow = window;
+
+            // The lifetime shows its main window on start. Started with Windows (--hidden), the
+            // app goes to the tray only; the window is shown from there.
+            if (!AppArgs.Hidden(desktop.Args))
+            {
+                desktop.MainWindow = window;
+            }
 
             // Closing the window hides it to the tray; only Quit (or Windows shutting down) ends the app.
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;

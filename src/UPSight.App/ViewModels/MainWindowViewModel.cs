@@ -2,6 +2,7 @@
 
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using UPSight.App.Startup;
 using UPSight.Core.Abstractions;
 using UPSight.Core.History;
 using UPSight.Core.Monitoring;
@@ -21,15 +22,23 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly SettingsStore _settings;
     private readonly TimeProvider _time;
     private double? _nominalBatteryVoltage; // from the F reply, for the battery level
+    private int? _loadPercent; // the last load, for the load in W
 
     public MainWindowViewModel(
-        IUpsSource source, INotifier notifier, IHistoryStore history, SettingsStore settings, IShutdownService shutdown, TimeProvider time)
+        IUpsSource source,
+        INotifier notifier,
+        IHistoryStore history,
+        SettingsStore settings,
+        IShutdownService shutdown,
+        IStartupRegistration startup,
+        TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(notifier);
         ArgumentNullException.ThrowIfNull(history);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(shutdown);
+        ArgumentNullException.ThrowIfNull(startup);
         ArgumentNullException.ThrowIfNull(time);
         _source = source;
         _notifier = notifier;
@@ -39,8 +48,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Title = source.IsSimulated ? "UPSight (simulated UPS)" : "UPSight";
         History = new HistoryViewModel(history, time, () => settings.Current.PollInterval);
         Shutdown = new ShutdownViewModel(shutdown, notifier, settings, time, source.IsSimulated);
+        Settings = new SettingsViewModel(settings, startup, time, shutdown.CanHibernate, source.IsSimulated);
         NotificationsPaused = !settings.Current.Notifications;
         SettingsProblem = settings.Problem;
+        ShowRating();
+        settings.Changed += OnSettingsChanged;
     }
 
     public string Title { get; }
@@ -50,6 +62,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>The shutdown rule and its countdown.</summary>
     public ShutdownViewModel Shutdown { get; }
+
+    /// <summary>The Settings tab.</summary>
+    public SettingsViewModel Settings { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StateText))]
@@ -94,6 +109,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string Load { get; private set; } = NoValue;
+
+    /// <summary>The load in W, such as "about 108 W", from the rating in the settings. Null without one.</summary>
+    [ObservableProperty]
+    public partial string? LoadWatts { get; private set; }
+
+    /// <summary>The UPS rating from the settings, such as "1500 VA / 900 W".</summary>
+    [ObservableProperty]
+    public partial string Rating { get; private set; } = NoValue;
 
     [ObservableProperty]
     public partial string Frequency { get; private set; } = NoValue;
@@ -178,6 +201,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                         Apply(sample);
                         Shutdown.Observe(sample);
                         History.Add(sample);
+                        recorder.Retention = _settings.Current.Retention;
                         // Not cancelled with the loop: a write cut short would drop the queued readings.
                         await SaveHistoryAsync(() => recorder.AddAsync(sample, CancellationToken.None));
                     }
@@ -224,6 +248,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Input = Number(status.InputVoltage, "0.0", "V");
         Output = Number(status.OutputVoltage, "0.0", "V");
         Load = Number(status.LoadPercent, "0", "%");
+        _loadPercent = status.LoadPercent;
+        ShowLoadWatts();
         Frequency = Number(status.InputFrequency, "0.0", "Hz");
         Battery = Number(status.BatteryVoltage, "0.0", "V");
         Temperature = Number(status.Temperature, "0.0", "°C");
@@ -251,6 +277,33 @@ public sealed partial class MainWindowViewModel : ObservableObject
             SettingsProblem = $"Settings not saved: {ex.Message}";
         }
     }
+
+    // A save from the Settings tab (or the tray's pause) takes effect here at once.
+    private void OnSettingsChanged(object? sender, EventArgs e)
+    {
+        NotificationsPaused = !_settings.Current.Notifications;
+        SettingsProblem = _settings.Problem;
+        ShowRating();
+    }
+
+    private void ShowRating()
+    {
+        (int? va, int? w) = (_settings.Current.RatingVa, _settings.Current.RatingW);
+        Rating = (va, w) switch
+        {
+            ({ } both, { } watts) => string.Create(CultureInfo.CurrentCulture, $"{both} VA / {watts} W"),
+            ({ } only, null) => string.Create(CultureInfo.CurrentCulture, $"{only} VA"),
+            (null, { } only) => string.Create(CultureInfo.CurrentCulture, $"{only} W"),
+            _ => "Not entered (Settings tab)",
+        };
+        ShowLoadWatts();
+    }
+
+    // The UPS reports only a percentage of its rated power.
+    private void ShowLoadWatts() =>
+        LoadWatts = (_loadPercent, _settings.Current.RatingW) is ({ } percent, { } watts)
+            ? string.Create(CultureInfo.CurrentCulture, $"about {Math.Round(percent * watts / 100.0, MidpointRounding.AwayFromZero):0} W")
+            : null;
 
     // A history that cannot be written must never stop the monitoring. The problem stays shown
     // until a batch is written again.

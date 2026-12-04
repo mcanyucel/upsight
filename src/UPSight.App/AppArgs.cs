@@ -18,6 +18,12 @@ public enum MockScenario
 /// <summary>The app's command line.</summary>
 internal static class AppArgs
 {
+    /// <summary>Starts in the tray without showing the window; given by the start-with-Windows entry.</summary>
+    public const string HiddenFlag = "--hidden";
+
+    public static bool Hidden(IEnumerable<string>? args) =>
+        args?.Contains(HiddenFlag, StringComparer.OrdinalIgnoreCase) ?? false;
+
     public static MockScenario Mock(IEnumerable<string>? args)
     {
         string[] given = args?.ToArray() ?? [];

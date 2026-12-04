@@ -23,14 +23,14 @@ public sealed class MainWindowViewModelTests : IDisposable
     [Fact]
     public void Says_in_the_title_when_the_ups_is_simulated()
     {
-        Assert.Equal("UPSight (simulated UPS)", new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), TimeProvider.System).Title);
-        Assert.Equal("UPSight", new MainWindowViewModel(new NoUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), TimeProvider.System).Title);
+        Assert.Equal("UPSight (simulated UPS)", new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System).Title);
+        Assert.Equal("UPSight", new MainWindowViewModel(new NoUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System).Title);
     }
 
     [Fact]
     public async Task Shows_why_there_is_no_ups()
     {
-        var viewModel = new MainWindowViewModel(new NoUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new NoUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System);
 
         await viewModel.RunAsync(TestContext.Current.CancellationToken);
 
@@ -43,7 +43,7 @@ public sealed class MainWindowViewModelTests : IDisposable
     public async Task Shows_the_first_reading_of_the_simulated_ups_and_stops_when_cancelled()
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture; // flows into the awaits below
-        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         viewModel.PropertyChanged += (_, e) =>
         {
@@ -77,7 +77,7 @@ public sealed class MainWindowViewModelTests : IDisposable
     public async Task Saves_the_readings_even_when_stopped_at_once()
     {
         var history = new MemoryHistoryStore();
-        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), history, Settings(), new FakeShutdownService(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), history, Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System);
 
         await RunUntilFirstReadingAsync(viewModel);
 
@@ -91,7 +91,7 @@ public sealed class MainWindowViewModelTests : IDisposable
     public async Task Keeps_monitoring_when_the_history_cannot_be_saved()
     {
         var history = new MemoryHistoryStore { Problem = "disk full" };
-        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), history, Settings(), new FakeShutdownService(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), history, Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System);
 
         await RunUntilFirstReadingAsync(viewModel);
 
@@ -103,7 +103,7 @@ public sealed class MainWindowViewModelTests : IDisposable
     [Fact]
     public void Shows_ok_charging_on_mains_below_float_and_ok_on_battery()
     {
-        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System);
         Assert.True(RatingParser.TryParse("#   .   .  24.00   . \r", out UpsRating? rating));
         viewModel.ApplyRating(rating);
 
@@ -118,7 +118,7 @@ public sealed class MainWindowViewModelTests : IDisposable
     [Fact]
     public void Raises_property_changed_for_the_state_text_too()
     {
-        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System);
         List<string?> changed = [];
         viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
@@ -133,7 +133,7 @@ public sealed class MainWindowViewModelTests : IDisposable
     public void A_failed_reading_keeps_the_last_values_and_shows_the_error()
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System);
         viewModel.Apply(Sample(OnBattery, UpsState.OnBattery));
 
         viewModel.Apply(new UpsSample(DateTimeOffset.UtcNow, null, null, "timed out", UpsState.CommLost, null));
@@ -148,7 +148,7 @@ public sealed class MainWindowViewModelTests : IDisposable
     public void Formats_numbers_in_the_users_language()
     {
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
-        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System);
 
         viewModel.Apply(Sample(OnBattery, UpsState.OnBattery));
 
@@ -165,7 +165,7 @@ public sealed class MainWindowViewModelTests : IDisposable
     public void Notifies_a_power_cut_and_marks_a_simulated_one()
     {
         var notifier = new RecordingNotifier();
-        var viewModel = new MainWindowViewModel(new MockUpsSource(), notifier, new MemoryHistoryStore(), Settings(), new FakeShutdownService(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), notifier, new MemoryHistoryStore(), Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System);
 
         viewModel.Apply(Sample(OnMains, UpsState.OnMains, new UpsStateChange(UpsState.Unknown, UpsState.OnMains)));
         viewModel.Apply(Sample(OnBattery, UpsState.OnBattery, new UpsStateChange(UpsState.OnMains, UpsState.OnBattery)));
@@ -180,7 +180,7 @@ public sealed class MainWindowViewModelTests : IDisposable
     public void A_real_ups_gets_the_plain_title()
     {
         var notifier = new RecordingNotifier();
-        var viewModel = new MainWindowViewModel(new RealLookingSource(), notifier, new MemoryHistoryStore(), Settings(), new FakeShutdownService(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new RealLookingSource(), notifier, new MemoryHistoryStore(), Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System);
 
         viewModel.Apply(Sample(OnBattery, UpsState.OnBattery, new UpsStateChange(UpsState.OnMains, UpsState.OnBattery)));
 
@@ -191,7 +191,7 @@ public sealed class MainWindowViewModelTests : IDisposable
     public void Shows_nothing_while_notifications_are_paused()
     {
         var notifier = new RecordingNotifier();
-        var viewModel = new MainWindowViewModel(new MockUpsSource(), notifier, new MemoryHistoryStore(), Settings(), new FakeShutdownService(), TimeProvider.System)
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), notifier, new MemoryHistoryStore(), Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System)
         {
             NotificationsPaused = true,
         };
@@ -205,12 +205,12 @@ public sealed class MainWindowViewModelTests : IDisposable
     public void Pausing_notifications_is_saved_for_the_next_start()
     {
         SettingsStore settings = Settings();
-        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), settings, new FakeShutdownService(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), settings, new FakeShutdownService(), new FakeStartup(), TimeProvider.System);
 
         viewModel.NotificationsPaused = true;
 
         Assert.False(settings.Current.Notifications);
-        var next = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), TimeProvider.System);
+        var next = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System);
         Assert.True(next.NotificationsPaused);
         Assert.Null(next.SettingsProblem);
     }
@@ -220,10 +220,52 @@ public sealed class MainWindowViewModelTests : IDisposable
     {
         File.WriteAllText(Path.Combine(_folder, "settings.json"), "{ \"notifications\": \"yes\" }");
 
-        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), TimeProvider.System);
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System);
 
         Assert.Contains("notifications", viewModel.SettingsProblem, StringComparison.Ordinal);
         Assert.False(viewModel.NotificationsPaused); // the default
+    }
+
+    [Fact]
+    public void Shows_the_load_in_watts_once_the_rating_is_saved()
+    {
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System);
+        viewModel.Apply(Sample(OnMains, UpsState.OnMains)); // 12 % load
+        Assert.Null(viewModel.LoadWatts);
+        Assert.Equal("Not entered (Settings tab)", viewModel.Rating);
+
+        viewModel.Settings.RatingVa = "1500";
+        viewModel.Settings.RatingW = "900";
+        viewModel.Settings.Save();
+
+        Assert.Equal("about 108 W", viewModel.LoadWatts);
+        Assert.Equal("1500 VA / 900 W", viewModel.Rating);
+    }
+
+    [Fact]
+    public void Notifications_turned_off_in_the_settings_tab_pause_them()
+    {
+        var notifier = new RecordingNotifier();
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), notifier, new MemoryHistoryStore(), Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System);
+
+        viewModel.Settings.Notifications = false;
+        Assert.False(viewModel.NotificationsPaused); // not saved yet
+        viewModel.Settings.Save();
+
+        Assert.True(viewModel.NotificationsPaused);
+        viewModel.Apply(Sample(OnBattery, UpsState.OnBattery, new UpsStateChange(UpsState.OnMains, UpsState.OnBattery)));
+        Assert.Empty(notifier.Shown);
+    }
+
+    [Fact]
+    public void A_pause_from_the_tray_shows_in_the_settings_tab()
+    {
+        var viewModel = new MainWindowViewModel(new MockUpsSource(), new RecordingNotifier(), new MemoryHistoryStore(), Settings(), new FakeShutdownService(), new FakeStartup(), TimeProvider.System);
+
+        viewModel.NotificationsPaused = true;
+
+        Assert.False(viewModel.Settings.Notifications);
+        Assert.False(viewModel.Settings.HasChanges);
     }
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);

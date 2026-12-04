@@ -50,7 +50,9 @@
 - [x] Shutdown rule with countdown, cancel and dry-run: `ShutdownRule` (Core), `ShutdownViewModel`
       and the countdown window, `WindowsShutdownService`. Tried with `--mock-outage` in a dry run;
       a real shutdown waits for the end-to-end test
-- [ ] Settings UI, start with Windows (the model and settings.json are in: `AppSettings`, `SettingsStore`)
+- [x] Settings tab with Save and Revert (`SettingsViewModel`), load in W from the rating, start with
+      Windows (`RunKeyStartup`, `--hidden`). Tried with `--mock`; start with Windows not yet ticked
+      on a real start
 - [x] Polling schedule (decided 2026-12-03): the set interval on mains (default 10 s, 2 to 60 s),
       every 2 s off mains or after a failed reading, so a slow rate never delays following a power
       cut. No night hours. `PollSchedule` (Core) chooses the next interval. Maybe later:

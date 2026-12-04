@@ -2,6 +2,7 @@
 
 using System.Data.Common;
 using Microsoft.Extensions.DependencyInjection;
+using UPSight.App.Startup;
 using UPSight.App.ViewModels;
 using UPSight.Core.Abstractions;
 using UPSight.Core.History;
@@ -33,11 +34,17 @@ internal static class AppServices
 
             // A simulated power cut must never turn the computer off: the real service is not even registered.
             services.AddSingleton<IShutdownService, SimulatedShutdownService>();
+
+            // Nor may a test run register itself to start with Windows.
+            services.AddSingleton<IStartupRegistration, UnavailableStartup>();
         }
         else if (OperatingSystem.IsWindows())
         {
             services.AddSingleton<IUpsSource, WindowsHidUpsSource>();
             services.AddSingleton<IShutdownService, WindowsShutdownService>();
+            services.AddSingleton<IStartupRegistration>(Environment.ProcessPath is { } path
+                ? new RunKeyStartup(path)
+                : new UnavailableStartup());
         }
         else
         {
@@ -107,6 +114,17 @@ internal static class AppServices
         public bool CanHibernate => true;
 
         public Task<ShutdownAction> TurnOffAsync(ShutdownAction action) => Task.FromResult(action);
+    }
+
+    // With the simulated UPS, or when the app's path is unknown.
+    private sealed class UnavailableStartup : IStartupRegistration
+    {
+        public bool IsAvailable => false;
+
+        public bool IsEnabled => false;
+
+        public void SetEnabled(bool enabled) =>
+            throw new InvalidOperationException("Start with Windows is not available with the simulated UPS.");
     }
 
     // Where toasts are not available.
