@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Globalization;
 using UPSight.App.ViewModels;
 using UPSight.Core.History;
 using UPSight.Core.Monitoring;
@@ -86,6 +87,20 @@ public sealed class HistoryChartDataTests
 
     private static HistorySample Reading(int second, double input) =>
         new(T0.AddSeconds(second), UpsState.OnMains, input, 0, 227, 13, 50, 27.1, 29, null);
+
+    [Theory]
+    [InlineData("HH:mm", "h:mm:ss tt", 14, 53, 0, "14:53")]
+    [InlineData("HH:mm", "h:mm:ss tt", 14, 53, 30, "14:53:30")] // the short pattern, not the long one
+    [InlineData("h:mm tt", "HH:mm:ss", 14, 53, 30, "2:53:30 PM")]
+    [InlineData("h:mm tt", "HH:mm:ss", 0, 0, 0, "4 Dec")] // midnight: the date
+    public void Labels_the_time_axis_in_the_short_time_format(string shortPattern, string longPattern, int hour, int minute, int second, string expected)
+    {
+        DateTimeFormatInfo format = (DateTimeFormatInfo)CultureInfo.InvariantCulture.DateTimeFormat.Clone();
+        format.ShortTimePattern = shortPattern;
+        format.LongTimePattern = longPattern;
+
+        Assert.Equal(expected, HistoryChartData.TimeLabel(new DateTime(2026, 12, 4, hour, minute, second), format));
+    }
 
     private static MinuteSummary Minute(int minute, ValueSummary? input) =>
         new(T0.AddMinutes(minute), 30, input, input, input, input, input, input);

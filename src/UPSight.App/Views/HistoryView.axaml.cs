@@ -141,7 +141,7 @@ public partial class HistoryView : UserControl
         {
             plot.Axes.DateTimeTicksBottom().TickGenerator = new ScottPlot.TickGenerators.DateTimeAutomatic
             {
-                LabelFormatter = TickLabel,
+                LabelFormatter = at => HistoryChartData.TimeLabel(at, CultureInfo.CurrentCulture.DateTimeFormat),
             };
             plot.Axes.Left.MinimumSize = AxisWidth;
             plot.Axes.Left.MaximumSize = AxisWidth;
@@ -149,20 +149,19 @@ public partial class HistoryView : UserControl
         }
     }
 
-    // The time of day in the user's format; the date at midnight; seconds only when zoomed in that far.
-    private static string TickLabel(DateTime at) =>
-        at.TimeOfDay == TimeSpan.Zero ? at.ToString("d MMM", CultureInfo.CurrentCulture)
-        : at.Second != 0 ? at.ToString("T", CultureInfo.CurrentCulture)
-        : at.ToString("t", CultureInfo.CurrentCulture);
-
     private void ApplyTheme()
     {
         bool dark = ActualThemeVariant == ThemeVariant.Dark;
         Color ink = dark ? Color.FromHex("#C8C8C8") : Color.FromHex("#404040");
+
+        // Opaque, in the window's colour. With a transparent background, the chart drawn a second
+        // time over the first (seen after the redraw for a new reading, 2026-12-04) doubled every
+        // see-through part: the grid went from 12 % to 22 % grey and back on Reset zoom.
+        Color background = WindowBackground(dark);
         PlotStyle style = new()
         {
-            FigureBackgroundColor = Colors.Transparent, // the window's own background shows through
-            DataBackgroundColor = Colors.Transparent,
+            FigureBackgroundColor = background,
+            DataBackgroundColor = background,
             AxisColor = ink,
             GridMajorLineColor = ink.WithAlpha(0.15),
             LegendBackgroundColor = dark ? Color.FromHex("#202020") : Colors.White,
@@ -178,6 +177,12 @@ public partial class HistoryView : UserControl
             }
         }
     }
+
+    private Color WindowBackground(bool dark) =>
+        Avalonia.Application.Current?.TryGetResource("SystemControlBackgroundAltHighBrush", ActualThemeVariant, out object? value) == true
+        && value is Avalonia.Media.ISolidColorBrush { Color: var color }
+            ? new Color(color.R, color.G, color.B)
+            : dark ? Colors.Black : Colors.White;
 
     // Replaces what the charts show. Follows the newest readings unless the user zoomed or panned.
     private void Draw()

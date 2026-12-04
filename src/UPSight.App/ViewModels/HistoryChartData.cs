@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Globalization;
 using UPSight.Core.History;
 
 namespace UPSight.App.ViewModels;
@@ -141,6 +142,31 @@ public sealed class HistoryChartData
 
     /// <summary>The chart's time for an instant: local time as an OLE automation date.</summary>
     public static double ToChartTime(DateTimeOffset at) => at.LocalDateTime.ToOADate();
+
+    /// <summary>
+    /// A time axis label: the date at midnight, otherwise the time in the user's short time format,
+    /// with seconds only when the tick is not on a whole minute.
+    /// </summary>
+    public static string TimeLabel(DateTime at, DateTimeFormatInfo format)
+    {
+        ArgumentNullException.ThrowIfNull(format);
+        if (at.TimeOfDay == TimeSpan.Zero)
+        {
+            return at.ToString("d MMM", format);
+        }
+
+        return at.ToString(at.Second == 0 ? format.ShortTimePattern : ShortTimeWithSeconds(format), format);
+    }
+
+    // The short time pattern with seconds after the minutes: "HH:mm" gives "HH:mm:ss", "h:mm tt"
+    // gives "h:mm:ss tt". Not the long pattern, which Windows lets differ (24 h against 12 h), so the
+    // labels of one axis would mix "14:53" and "2:53:30 PM".
+    private static string ShortTimeWithSeconds(DateTimeFormatInfo format)
+    {
+        string pattern = format.ShortTimePattern;
+        int minutes = pattern.LastIndexOf('m');
+        return minutes < 0 ? format.LongTimePattern : pattern.Insert(minutes + 1, ":ss");
+    }
 
     // The indices of the entries that come after a gap longer than maxGap.
     private static int[] GapsBefore(int count, Func<int, DateTimeOffset> timeOf, TimeSpan maxGap) =>
