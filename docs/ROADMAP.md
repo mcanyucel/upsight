@@ -61,11 +61,12 @@
 
 ## M5: Release
 
-- [ ] Self-contained single-file build (try Native AOT)
-- [ ] Uninstall cleanup: the toast app ID key `HKCU\Software\Classes\AppUserModelId\UPSight`,
+- [ ] Self-contained single-file build (done by `tools/build-installer.ps1`; Native AOT not tried yet)
+- [x] Uninstall cleanup (in the installer; the history and settings go only if the user says so): the toast app ID key `HKCU\Software\Classes\AppUserModelId\UPSight`,
       `%LOCALAPPDATA%\UPSight\`, the settings in `%APPDATA%\UPSight\`, and the `Run` key once "start
       with Windows" exists
-- [ ] README screenshots, GitHub release, then an installer, then winget
+- [x] Installer: Inno Setup, `installer/UPSight.iss`, built with `tools/build-installer.ps1`
+- [ ] README screenshots, GitHub release, then winget
 
 ## Later
 

@@ -250,4 +250,10 @@ socket. Keep `Core` free of UI dependencies so this split is cheap.
 
 - Self-contained single-file publish for `win-x64`. Try Native AOT (Avalonia supports it, but check
   trimming warnings).
-- Distribution options: GitHub Releases zip, then an installer (Inno Setup or MSIX), then winget.
+- Installer (decided 2026-12-30): Inno Setup 6, `installer/UPSight.iss`. Run
+  `pwsh -File tools/build-installer.ps1`; the result is in `artifacts/installer/`. It installs for the
+  current user without administrator rights, with the CLI as an optional component (not on `PATH`).
+  Uninstall removes the toast app ID and the start-with-Windows entry, and asks before deleting the
+  history and settings (default: keep; a silent uninstall always keeps them). Setup and uninstall
+  do not go on while the app runs (the mutexes of `SingleInstance`): quit it from the tray first.
+- Also: GitHub Releases, then winget.
