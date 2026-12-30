@@ -256,4 +256,7 @@ socket. Keep `Core` free of UI dependencies so this split is cheap.
   Uninstall removes the toast app ID and the start-with-Windows entry, and asks before deleting the
   history and settings (default: keep; a silent uninstall always keeps them). Setup and uninstall
   do not go on while the app runs (the mutexes of `SingleInstance`): quit it from the tray first.
+- Licence notices: `tools/build-notices.ps1` collects the texts of every shipped package into
+  `THIRD-PARTY-NOTICES.txt`, which the installer puts next to the app. Texts that a package lacks are
+  in `installer/licenses/`. A new package with no text stops the installer build.
 - Also: GitHub Releases, then winget.

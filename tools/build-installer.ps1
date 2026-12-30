@@ -29,6 +29,8 @@ foreach ($name in 'App', 'Cli') {
     if ($LASTEXITCODE -ne 0) { throw "Publishing UPSight.$name failed." }
 }
 
+& "$PSScriptRoot/build-notices.ps1" -OutFile "$publish/THIRD-PARTY-NOTICES.txt"
+
 & $Iscc /Qp "/DAppVersion=$version" "$root/installer/UPSight.iss"
 if ($LASTEXITCODE -ne 0) { throw 'Building the installer failed.' }
 

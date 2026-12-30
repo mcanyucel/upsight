@@ -65,6 +65,7 @@ Type: files; Name: "{app}\{#CliExe}"; Components: not cli
 Source: "{#PublishDir}\App\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs; Components: app
 Source: "{#PublishDir}\Cli\{#CliExe}"; DestDir: "{app}"; Flags: ignoreversion; Components: cli
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "{#PublishDir}\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
