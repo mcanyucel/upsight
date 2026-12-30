@@ -121,6 +121,9 @@
                           Content="Start with Windows, in the tray" />
                 <TextBlock Classes="note" IsVisible="{Binding !CanStartWithWindows}"
                            Text="Not with the simulated UPS." />
+
+                <TextBlock Classes="section" Text="Updates" />
+                <Button Content="About UPSight and updates..." Click="OnAbout" />
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

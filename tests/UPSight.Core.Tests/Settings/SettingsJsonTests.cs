@@ -23,7 +23,9 @@ public sealed class SettingsJsonTests
             "onBatteryMinutes": 5,
             "lowBatteryReadings": 5,
             "countdownSeconds": 60
-          }
+          },
+          "checkForUpdates": null,
+          "skippedVersion": null
         }
 
         """;
@@ -52,6 +54,8 @@ public sealed class SettingsJsonTests
                 LowBatteryReadings = 8,
                 Countdown = TimeSpan.FromSeconds(120),
             },
+            CheckForUpdates = false,
+            SkippedVersion = "0.2.0",
         };
 
         SettingsReadResult read = SettingsJson.Read(SettingsJson.Write(settings));
@@ -67,6 +71,15 @@ public sealed class SettingsJsonTests
 
         Assert.Equal(AppSettings.Default with { RatingW = 900, Shutdown = new ShutdownSettings { Mode = ShutdownMode.On } }, read.Settings);
         Assert.Empty(read.Problems);
+    }
+
+    [Fact]
+    public void Wrong_update_choices_count_as_not_asked()
+    {
+        SettingsReadResult read = SettingsJson.Read("""{ "checkForUpdates": "yes", "skippedVersion": 2 }""");
+
+        Assert.Equal(AppSettings.Default, read.Settings);
+        Assert.Equal(2, read.Problems.Count);
     }
 
     [Fact]

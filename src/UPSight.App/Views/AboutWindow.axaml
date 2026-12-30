@@ -1,0 +1,40 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:UPSight.App.ViewModels"
+        mc:Ignorable="d"
+        x:Class="UPSight.App.Views.AboutWindow"
+        x:DataType="vm:AboutViewModel"
+        Title="About UPSight"
+        Width="480" SizeToContent="Height" CanResize="False" CanMinimize="False" CanMaximize="False"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+
+    <StackPanel Margin="24,20" Spacing="8">
+        <TextBlock Text="{Binding Heading}" FontSize="24" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding VersionText}" Opacity="0.7" ToolTip.Tip="{Binding FullVersion}" />
+        <TextBlock Text="Monitors budget USB UPS units and can shut the computer down cleanly on a long power cut."
+                   TextWrapping="Wrap" />
+        <TextBlock Text="Free software under the GNU GPL v3.0 or later, without any warranty." Opacity="0.7" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Spacing="16">
+            <HyperlinkButton Content="Website" NavigateUri="{x:Static vm:AboutLinks.Website}" Padding="0,4" />
+            <HyperlinkButton Content="Releases" NavigateUri="{x:Static vm:AboutLinks.Releases}" Padding="0,4" />
+            <HyperlinkButton Content="License" NavigateUri="{x:Static vm:AboutLinks.License}" Padding="0,4" />
+        </StackPanel>
+
+        <TextBlock Text="Updates" FontSize="16" FontWeight="SemiBold" Margin="0,8,0,0" />
+        <CheckBox Content="Check for updates automatically" IsChecked="{Binding CheckAutomatically}" />
+        <TextBlock Text="{Binding Privacy}" Opacity="0.7" FontSize="13" TextWrapping="Wrap" />
+
+        <!-- Not on the first run: nothing goes online before the choice above is made. -->
+        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0" IsVisible="{Binding !IsFirstRun}">
+            <Button Content="Check now" Click="OnCheckNow" IsEnabled="{Binding CanCheck}" />
+            <TextBlock Text="{Binding Status}" VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBlock Text="{Binding Error}" Foreground="OrangeRed" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <Button Content="{Binding CloseText}" Click="OnClose" Classes="accent" IsDefault="True" IsCancel="True"
+                HorizontalAlignment="Right" MinWidth="90" HorizontalContentAlignment="Center" Margin="0,8,0,0" />
+    </StackPanel>
+</Window>

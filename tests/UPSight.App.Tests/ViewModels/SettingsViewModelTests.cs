@@ -60,6 +60,20 @@ public sealed class SettingsViewModelTests : IDisposable
     }
 
     [Fact]
+    public void A_save_keeps_the_update_choices()
+    {
+        SettingsStore store = Store();
+        store.Save(store.Current with { CheckForUpdates = true, SkippedVersion = "9.0.0" });
+        SettingsViewModel settings = Create(store);
+
+        settings.PollInterval = "20";
+        settings.Save();
+
+        Assert.True(store.Current.CheckForUpdates);
+        Assert.Equal("9.0.0", store.Current.SkippedVersion);
+    }
+
+    [Fact]
     public void Revert_drops_the_edits()
     {
         SettingsViewModel settings = Create(Store());

@@ -24,6 +24,18 @@ internal static class AppArgs
     public static bool Hidden(IEnumerable<string>? args) =>
         args?.Contains(HiddenFlag, StringComparer.OrdinalIgnoreCase) ?? false;
 
+    /// <summary>Another update server, given as <c>--update-server https://...</c>, for testing a release. Null for the usual one.</summary>
+    public static Uri? UpdateServer(IEnumerable<string>? args)
+    {
+        string[] given = args?.ToArray() ?? [];
+        int flag = Array.FindIndex(given, arg => string.Equals(arg, "--update-server", StringComparison.OrdinalIgnoreCase));
+        return flag >= 0 && flag + 1 < given.Length
+            && Uri.TryCreate(given[flag + 1], UriKind.Absolute, out Uri? server)
+            && (server.Scheme == Uri.UriSchemeHttps || server.Scheme == Uri.UriSchemeHttp)
+                ? server
+                : null;
+    }
+
     public static MockScenario Mock(IEnumerable<string>? args)
     {
         string[] given = args?.ToArray() ?? [];

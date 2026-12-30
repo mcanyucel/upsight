@@ -25,6 +25,17 @@ public sealed class AppArgsTests
         Assert.Equal(expected, AppArgs.Hidden(args));
     }
 
+    [Theory]
+    [InlineData(new[] { "--mock", "--update-server", "http://localhost:5000/" }, "http://localhost:5000/")]
+    [InlineData(new[] { "--update-server" }, null)]
+    [InlineData(new[] { "--update-server", "--mock" }, null)]
+    [InlineData(new[] { "--update-server", "file:///c:/x" }, null)]
+    [InlineData(new string[0], null)]
+    public void Takes_another_update_server(string[] args, string? expected)
+    {
+        Assert.Equal(expected, AppArgs.UpdateServer(args)?.ToString());
+    }
+
     [Fact]
     public void No_arguments_mean_the_window_shows()
     {

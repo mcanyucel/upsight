@@ -9,7 +9,7 @@ namespace UPSight.App.Tray;
 
 /// <summary>
 /// The tray icon: its picture and tooltip follow the UPS state, a click opens the window, and its
-/// menu has Open, Pause notifications and Quit. It also keeps the window's icon in step.
+/// menu has Open, Pause notifications, About and Quit. It also keeps the window's icon in step.
 /// </summary>
 internal sealed class TrayController : IDisposable
 {
@@ -22,8 +22,9 @@ internal sealed class TrayController : IDisposable
     /// <param name="viewModel">The source of the state.</param>
     /// <param name="window">The main window, whose icon follows the state too.</param>
     /// <param name="open">Shows the main window.</param>
+    /// <param name="about">Shows the About window.</param>
     /// <param name="quit">Quits the app.</param>
-    public TrayController(Application app, MainWindowViewModel viewModel, Window window, Action open, Action quit)
+    public TrayController(Application app, MainWindowViewModel viewModel, Window window, Action open, Action about, Action quit)
     {
         _viewModel = viewModel;
         _window = window;
@@ -36,12 +37,14 @@ internal sealed class TrayController : IDisposable
             IsChecked = _viewModel.NotificationsPaused, // saved in the settings
         };
         _pauseItem.Click += (_, _) => _viewModel.NotificationsPaused = !_viewModel.NotificationsPaused;
+        NativeMenuItem aboutItem = new("About and updates...");
+        aboutItem.Click += (_, _) => about();
         NativeMenuItem quitItem = new("Quit");
         quitItem.Click += (_, _) => quit();
 
         _icon = new TrayIcon
         {
-            Menu = [openItem, _pauseItem, new NativeMenuItemSeparator(), quitItem],
+            Menu = [openItem, _pauseItem, new NativeMenuItemSeparator(), aboutItem, quitItem],
         };
         _icon.Clicked += (_, _) => open();
         TrayIcon.SetIcons(app, [_icon]);

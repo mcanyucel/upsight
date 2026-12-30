@@ -22,7 +22,7 @@
             <views:DetailsView />
         </TabItem>
         <TabItem Header="Settings">
-            <views:SettingsView DataContext="{Binding Settings}" />
+            <views:SettingsView x:Name="SettingsTab" DataContext="{Binding Settings}" />
         </TabItem>
     </TabControl>
 </Window>

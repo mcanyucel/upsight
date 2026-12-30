@@ -66,6 +66,7 @@
       `%LOCALAPPDATA%\UPSight\`, the settings in `%APPDATA%\UPSight\`, and the `Run` key once "start
       with Windows" exists
 - [x] Installer: Inno Setup, `installer/UPSight.iss`, built with `tools/build-installer.ps1`
+- [x] Optional automatic updates and an About window, through app-update-server
 - [ ] README screenshots, GitHub release, then winget
 
 ## Later

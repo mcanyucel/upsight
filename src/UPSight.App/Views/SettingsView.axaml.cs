@@ -13,7 +13,12 @@ public partial class SettingsView : UserControl
         InitializeComponent();
     }
 
+    /// <summary>The user asks for the About window.</summary>
+    public event EventHandler? AboutRequested;
+
     private void OnSave(object? sender, RoutedEventArgs e) => (DataContext as SettingsViewModel)?.Save();
 
     private void OnRevert(object? sender, RoutedEventArgs e) => (DataContext as SettingsViewModel)?.Revert();
+
+    private void OnAbout(object? sender, RoutedEventArgs e) => AboutRequested?.Invoke(this, EventArgs.Empty);
 }

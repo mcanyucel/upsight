@@ -39,6 +39,11 @@ doing, and let it shut your PC down cleanly when the battery runs low.
 - Notifications on power loss and restore, battery low, and UPS fault
 - Configurable clean shutdown (off by default): after N minutes on battery, or when the battery is
   low, with a cancellable countdown and a dry-run mode
+- Updates (optional): the first start asks whether to check for them automatically. UPSight then looks
+  for a new version when it starts, and asks before installing it. A check sends only the UPSight
+  version and the processor type to the update server
+  ([app-update-server](https://github.com/mcanyucel/app-update-server)). To change it or check by hand,
+  open **About** from the tray icon or the Settings tab
 - Diagnostics dump to help add support for other UPS models
 
 Planned: Linux support, a NUT client mode (talk to an existing NUT server), more protocol variants,

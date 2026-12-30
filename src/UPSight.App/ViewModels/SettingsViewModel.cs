@@ -285,7 +285,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         int readings = Whole(LowBatteryReadings, SettingLimits.LowBatteryReadings, saved.Shutdown.LowBatteryReadings, problems);
         int countdown = Whole(CountdownSeconds, SettingLimits.CountdownSeconds, (int)saved.Shutdown.Countdown.TotalSeconds, problems);
 
-        AppSettings settings = new()
+        // "with": settings that have no field here (the update choices) stay as they are.
+        AppSettings settings = saved with
         {
             PollInterval = TimeSpan.FromSeconds(poll),
             RatingVa = va,

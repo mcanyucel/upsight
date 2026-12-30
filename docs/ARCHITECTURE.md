@@ -240,6 +240,23 @@ Decided 2026-12-03.
   window, then exits. Settings stored as JSON in `%APPDATA%\UPSight\`, database in
   `%LOCALAPPDATA%\UPSight\`.
 
+### Updates (decided 2026-12-30)
+
+The same approach as Oriel: `Bridgewiz.AppUpdate.Avalonia` (check, download, SHA-256 check, dialog)
+against the author's app-update-server, which knows the app as "UPSight" (`AppInfo`).
+
+- `AboutWindow` has the "Check for updates automatically" box and Check now. It opens by itself while
+  `checkForUpdates` in the settings is null (not asked yet); nothing goes online before it is closed.
+- `UpdateController` checks once per start. When the app starts in the tray, a toast announces the
+  update and the offer waits until the window is opened. A failed check is tried again then.
+- An update never installs while the UPS is on battery or a countdown runs (`UpdateGuard`): installing
+  closes the app, and with it the shutdown rule, for a few seconds.
+- Before the silent installer starts, the app lets go of its mutex (`SingleInstance.Release`); the
+  installer would give up otherwise. Then it quits as usual, and the installer opens it again.
+- Debug builds never check by themselves. To test a release: `--mock --update-server http://...`.
+- To publish an update: `tools/build-installer.ps1`, then `tools/upload-update.ps1 -Notes "..."` with
+  the server's key in `AUS_API_KEY`. The key never goes into the app or the repository.
+
 ### Later: service split
 
 For shutdown to work when no one is logged in, the monitoring core could later run as a Windows
@@ -255,7 +272,7 @@ socket. Keep `Core` free of UI dependencies so this split is cheap.
   current user without administrator rights, with the CLI as an optional component (not on `PATH`).
   Uninstall removes the toast app ID and the start-with-Windows entry, and asks before deleting the
   history and settings (default: keep; a silent uninstall always keeps them). Setup and uninstall
-  do not go on while the app runs (the mutexes of `SingleInstance`): quit it from the tray first.
+  do not go on while the app runs (the mutex of `SingleInstance`): quit it from the tray first.
 - Licence notices: `tools/build-notices.ps1` collects the texts of every shipped package into
   `THIRD-PARTY-NOTICES.txt`, which the installer puts next to the app. Texts that a package lacks are
   in `installer/licenses/`. A new package with no text stops the installer build.

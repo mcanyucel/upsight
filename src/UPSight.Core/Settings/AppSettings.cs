@@ -68,6 +68,12 @@ public sealed record AppSettings
 
     public ShutdownSettings Shutdown { get; init; } = new();
 
+    /// <summary>Look for a new version at startup. Null: the user has not been asked yet, so do not check.</summary>
+    public bool? CheckForUpdates { get; init; }
+
+    /// <summary>The version the user chose to skip, such as "0.2.0"; the startup check does not offer it.</summary>
+    public string? SkippedVersion { get; init; }
+
     /// <summary>What is wrong with these settings, one line per value. Empty when they can be saved.</summary>
     public IReadOnlyList<string> Validate()
     {

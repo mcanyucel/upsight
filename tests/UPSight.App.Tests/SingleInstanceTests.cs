@@ -47,6 +47,20 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
+    public void Release_lets_go_of_the_mutex_and_Hold_takes_it_again()
+    {
+        string name = UniqueName();
+        using SingleInstance app = SingleInstance.Acquire(name);
+
+        app.Release();
+        Assert.False(Mutex.TryOpenExisting($"Local\\{name}", out _));
+
+        app.Hold();
+        Assert.True(Mutex.TryOpenExisting($"Local\\{name}", out Mutex? held));
+        held.Dispose();
+    }
+
+    [Fact]
     public void Different_names_do_not_block_each_other()
     {
         using SingleInstance real = SingleInstance.Acquire(UniqueName());

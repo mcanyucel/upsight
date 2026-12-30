@@ -75,6 +75,9 @@ public static class SettingsJson
             json.WriteNumber("countdownSeconds", (int)shutdown.Countdown.TotalSeconds);
             json.WriteEndObject();
 
+            WriteBooleanOrNull(json, "checkForUpdates", settings.CheckForUpdates);
+            json.WriteString("skippedVersion", settings.SkippedVersion); // null when none
+
             json.WriteEndObject();
         }
 
@@ -138,6 +141,8 @@ public static class SettingsJson
                     Countdown = TimeSpan.FromSeconds(reader.Number(
                         rule, "countdownSeconds", SettingLimits.CountdownSeconds, (int)shutdownDefaults.Countdown.TotalSeconds, "shutdown.")),
                 },
+                CheckForUpdates = reader.OptionalBoolean(root, "checkForUpdates"),
+                SkippedVersion = reader.OptionalText(root, "skippedVersion"),
             };
 
             return new SettingsReadResult(settings, reader.Problems);
@@ -149,6 +154,18 @@ public static class SettingsJson
         if (value is { } number)
         {
             json.WriteNumber(name, number);
+        }
+        else
+        {
+            json.WriteNull(name);
+        }
+    }
+
+    private static void WriteBooleanOrNull(Utf8JsonWriter json, string name, bool? value)
+    {
+        if (value is { } known)
+        {
+            json.WriteBoolean(name, known);
         }
         else
         {
@@ -213,6 +230,39 @@ public static class SettingsJson
 
             Problems.Add($"{name}: expected true or false (got {value.GetRawText()}); using {(fallback ? "true" : "false")}");
             return fallback;
+        }
+
+        // Null (or missing) means "not asked yet", not a problem.
+        public bool? OptionalBoolean(JsonElement parent, string name)
+        {
+            if (!Present(parent, name, out JsonElement value) || value.ValueKind == JsonValueKind.Null)
+            {
+                return null;
+            }
+
+            if (value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                return value.GetBoolean();
+            }
+
+            Problems.Add($"{name}: expected true, false or null (got {value.GetRawText()}); leaving it empty");
+            return null;
+        }
+
+        public string? OptionalText(JsonElement parent, string name)
+        {
+            if (!Present(parent, name, out JsonElement value) || value.ValueKind == JsonValueKind.Null)
+            {
+                return null;
+            }
+
+            if (value.ValueKind == JsonValueKind.String)
+            {
+                return value.GetString();
+            }
+
+            Problems.Add($"{name}: expected text or null (got {value.GetRawText()}); leaving it empty");
+            return null;
         }
 
         public T Choice<T>(JsonElement parent, string path, string name, (T Value, string Name)[] choices, T fallback)

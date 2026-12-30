@@ -8,7 +8,9 @@ using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using UPSight.App.Shutdown;
 using UPSight.App.Tray;
+using UPSight.App.Updates;
 using UPSight.App.ViewModels;
+using UPSight.Core.Abstractions;
 using UPSight.Core.Monitoring;
 
 namespace UPSight.App;
@@ -20,6 +22,7 @@ public partial class App : Application
     private Task? _monitoring;
     private TrayController? _tray;
     private CountdownController? _countdown;
+    private UpdateController? _updates;
     private bool _quitting;
 
     /// <summary>Set by Program; null in the designer.</summary>
@@ -52,7 +55,16 @@ public partial class App : Application
 
             // Closing the window hides it to the tray; only Quit (or Windows shutting down) ends the app.
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            _tray = new TrayController(this, viewModel, window, () => ShowWindow(window), () => Quit(desktop));
+            _updates = new UpdateController(
+                window,
+                viewModel,
+                _services.GetRequiredService<SettingsStore>(),
+                _services.GetRequiredService<INotifier>(),
+                SingleInstance,
+                () => Quit(desktop),
+                AppArgs.UpdateServer(desktop.Args));
+            window.AboutRequested += (_, _) => _updates.ShowAbout();
+            _tray = new TrayController(this, viewModel, window, () => ShowWindow(window), () => ShowAbout(window), () => Quit(desktop));
             _countdown = new CountdownController(viewModel.Shutdown);
             SingleInstance?.ListenForShow(() => Dispatcher.UIThread.Post(() => ShowWindow(window)));
 
@@ -61,6 +73,7 @@ public partial class App : Application
             _monitoring = viewModel.RunAsync(_stop.Token); // never throws
 
             desktop.Exit += OnExit;
+            _updates.Start();
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -100,6 +113,12 @@ public partial class App : Application
         }
 
         window.Activate();
+    }
+
+    private void ShowAbout(Window window)
+    {
+        ShowWindow(window); // About is a dialog over it
+        _updates?.ShowAbout();
     }
 
     // Stops the monitoring first, so its last readings reach the history. When Windows ends the

@@ -33,9 +33,12 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 ; The app targets this Windows build (toasts); see UPSight.App.csproj.
 MinVersion=10.0.19041
-; The mutexes of SingleInstance.cs. Setup and uninstall ask the user to quit the app from the tray
-; instead of ending it, so its last readings reach the history.
-AppMutex=Local\UPSight,Local\UPSight.Mock
+; The mutex of SingleInstance.cs. Setup and uninstall ask the user to quit the app from the tray
+; instead of ending it, so its last readings reach the history. An update runs setup silently, where
+; that question would cancel it, so the app lets go of the mutex first (SingleInstance.Release).
+AppMutex=Local\UPSight
+CloseApplications=yes
+RestartApplications=no
 OutputDir=..\artifacts\installer
 OutputBaseFilename=UPSight-{#AppVersion}-win-x64-setup
 UninstallDisplayName={#AppName}
@@ -76,7 +79,8 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 Root: HKCU; Subkey: "Software\Classes\AppUserModelId\UPSight"; Flags: dontcreatekey uninsdeletekey
 
 [Run]
-Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; No skipifsilent: a silent install is the app updating itself, and it has to open again afterwards.
+Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall
 
 [Code]
 const

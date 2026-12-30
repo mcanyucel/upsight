@@ -35,6 +35,7 @@ foreach ($package in $shipped) {
         '^Avalonia\.Angle\.' { break } # has its own
         '^Avalonia(\.|$)' { "$own/Avalonia.txt"; "$own/Avalonia-NOTICE.txt" }
         '^Avalonia\.Fonts\.Inter$' { "$own/Inter.txt" }
+        '^Bridgewiz\.AppUpdate' { "$own/Bridgewiz.AppUpdate.txt" }
         '^MicroCom\.' { "$own/MicroCom.txt" }
         '^Tmds\.DBus\.' { "$own/Tmds.DBus.txt" }
         '^SQLitePCLRaw\.' { "$own/SQLitePCLRaw.txt" }

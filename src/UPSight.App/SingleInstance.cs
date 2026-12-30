@@ -12,12 +12,14 @@ namespace UPSight.App;
 /// </remarks>
 internal sealed class SingleInstance : IDisposable
 {
-    private readonly Mutex _mutex;
+    private readonly string _name;
+    private Mutex? _mutex;
     private readonly EventWaitHandle? _show;
     private RegisteredWaitHandle? _listening;
 
-    private SingleInstance(Mutex mutex, bool isFirst, EventWaitHandle? show)
+    private SingleInstance(string name, Mutex mutex, bool isFirst, EventWaitHandle? show)
     {
+        _name = name;
         _mutex = mutex;
         IsFirst = isFirst;
         _show = show;
@@ -34,7 +36,7 @@ internal sealed class SingleInstance : IDisposable
         EventWaitHandle? show = OperatingSystem.IsWindows()
             ? new EventWaitHandle(false, EventResetMode.AutoReset, $"Local\\{name}.Show")
             : null;
-        return new SingleInstance(mutex, createdNew, show);
+        return new SingleInstance(name, mutex, createdNew, show);
     }
 
     /// <summary>Asks the first copy to show its window.</summary>
@@ -56,16 +58,35 @@ internal sealed class SingleInstance : IDisposable
             _show, (_, _) => onShow(), null, Timeout.Infinite, executeOnlyOnce: false);
     }
 
+    /// <summary>
+    /// Lets go of the mutex while the app closes for an update: the silent installer gives up when
+    /// it finds the mutex. Call it on the thread that called <see cref="Acquire"/>.
+    /// </summary>
+    public void Release()
+    {
+        if (_mutex is { } mutex)
+        {
+            if (IsFirst)
+            {
+                mutex.ReleaseMutex();
+            }
+
+            mutex.Dispose();
+            _mutex = null;
+        }
+    }
+
+    /// <summary>
+    /// Takes the mutex again after <see cref="Release"/>: the installer did not start, so the app
+    /// stays open. Call it on the thread that called <see cref="Acquire"/>.
+    /// </summary>
+    public void Hold() => _mutex ??= new Mutex(initiallyOwned: true, $"Local\\{_name}", out _);
+
     /// <remarks>Call it on the thread that called <see cref="Acquire"/>: a mutex belongs to a thread.</remarks>
     public void Dispose()
     {
         _listening?.Unregister(null);
-        if (IsFirst)
-        {
-            _mutex.ReleaseMutex();
-        }
-
-        _mutex.Dispose();
+        Release();
         _show?.Dispose();
     }
 }
